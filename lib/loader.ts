@@ -369,12 +369,30 @@ export function getResumeItem(
   if (last && !doneIn(last.layer)(last.item)) return { layerId: last.layer.id, item: last.item, reason: "recent", lastEngaged: last.lastEngaged }
 
   const layer = getEffectiveCurrentLayer(layers, layerProgress)
-  const isDone = doneIn(layer)
-  const byId = new Map(layer.courses.map((c) => [c.id, c]))
-  const next = getRequiredUnits(layer)
-    .map((ids) => ids.map((id) => byId.get(id)!).sort((a, b) => a.order - b.order))
-    .filter((unit) => !unit.some(isDone))
-    .map((unit) => unit[0])
-    .sort((a, b) => a.order - b.order)[0]
+  const next = getNextOpenItem(layer, layerProgress[String(layer.id)]?.coursesCompleted ?? [])
   return next ? { layerId: layer.id, item: next, reason: "next", lastEngaged: null } : null
+}
+
+/**
+ * UX-05 "Hide done": a card leaves the list when it is ticked, or when it is a core member of a pick
+ * group that already has a pick (one is enough). Optional items and projects hide only when ticked.
+ */
+export function isHiddenWhenDone(layer: Layer, completedIds: string[], c: Course): boolean {
+  if (completedIds.includes(c.id)) return true
+  if (!c.pickGroup || c.track === "optional") return false
+  return layer.courses.some((m) => m.pickGroup === c.pickGroup && completedIds.includes(m.id))
+}
+
+/**
+ * UX-05: the first open required unit of a layer by `order` (a pick group offers its lowest-order item),
+ * or null when the layer's core work is done. Used by the layer page's "Next item" and the dashboard hero.
+ */
+export function getNextOpenItem(layer: Layer, completedIds: string[]): Course | null {
+  const ticked = new Set(completedIds)
+  const byId = new Map(layer.courses.map((c) => [c.id, c]))
+  return getRequiredUnits(layer)
+    .map((ids) => ids.map((id) => byId.get(id)!).sort((a, b) => a.order - b.order))
+    .filter((unit) => !unit.some((c) => ticked.has(c.id)))
+    .map((unit) => unit[0])
+    .sort((a, b) => a.order - b.order)[0] ?? null
 }

@@ -54,7 +54,7 @@ Every change we want to adopt, so nothing from the research gets lost. Plan: `do
 | UX-02 | Bento dashboard: resume, review-due, streak, heatmap, week plan, 6–7 layer rings | 04 #2 | P4 | done (P4 T1; review-due card waits for P6) |
 | UX-03 | "My notes" page listing your DB notes by layer and item; repo notes become a tab | 06 #3 | P4 | todo |
 | UX-04 | Accessible item drawer: `role=dialog`, focus trap and return, Escape, tablist semantics | 06 #5 | P4 | done (P4 T2) |
-| UX-05 | Layer page sticky sub-nav (Overview / Items / Plan / Quiz), goals at the top, collapse done items, "next item" button | 06 #9 | P4 | todo |
+| UX-05 | Layer page sticky sub-nav (Overview / Items / Plan / Quiz), goals at the top, collapse done items, "next item" button | 06 #9 | P4 | done (P4 T3; done items collapse through an opt-in "Hide done" toggle) |
 | UX-06 | "About this item" block in the drawer: why, skills, hours, kind, prereqs, keep | 06 #11 | P4 | done (P4 T2) |
 | UX-07 | Prereq chips that open the prerequisite, with a blocked/dim state | 06 #10 | P4 | done (P4 T2; open prereqs are dashed chips marked "not done yet"; the card itself is not dimmed) |
 | UX-08 | Surface hidden fields: `appliesTo` "good for" chips, items under each week, "completed on" date | 06 #28 | P4 | done (P4 T2; "completed on" is the layer date, items store none) |

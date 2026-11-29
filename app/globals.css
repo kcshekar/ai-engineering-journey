@@ -150,7 +150,9 @@
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 /* Keep focused and anchored elements clear of the sticky header (WCAG 2.2, 2.4.11). */
-html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+html { scroll-padding-top: 80px; }
+/* Smooth jumps (sub-nav links) only for people who haven't asked for less motion. */
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 
 body {
   font-family: var(--font-sans);
@@ -478,7 +480,8 @@ body::before {
 .today-card-text { font-size: var(--fs-base); color: var(--text-primary); line-height: 1.6; word-break: break-word; }
 
 /* ── LAYER VIEW ── */
-.layer-view { display: grid; gap: 24px; }
+.layer-view, .layer-overview, .layer-items { display: grid; gap: 24px; }
+.layer-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
 .layer-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .layer-title-area h2 { font-family: var(--font-mono); font-size: var(--fs-2xl); font-weight: 700; color: var(--text-primary); word-break: break-word; }
 .layer-title-area p { font-size: var(--fs-md); color: var(--text-secondary); margin-top: 4px; }
@@ -652,7 +655,7 @@ body::before {
 .course-card.engaged-4 { border-left: 3px solid var(--accent);}
 
 /* ── WEEKLY PLAN ── */
-.weekly-plan { display: grid; gap: 16px; }
+.weekly-plan { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .weekly-plan-title { font-family: var(--font-mono); font-size: var(--fs-lg); font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 10px; }
 .weekly-plan-title svg { width: 20px; height: 20px; color: var(--cyan-text); }
 .week-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 24px; transition: var(--transition-ui); }
@@ -1290,7 +1293,7 @@ body::before {
 .prereq-chip-layer { font-family: var(--font-mono); color: var(--text-muted); }
 .prereq-chip.is-open .prereq-chip-layer { color: inherit; } /* muted text fails AA on the amber fill */
 
-.week-items { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: grid; gap: var(--space-1); }
+.week-items { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
 .week-item {
   display: flex; align-items: center; gap: var(--space-2); width: 100%; text-align: left;
   min-height: 32px; padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm);
@@ -1330,3 +1333,55 @@ body::before {
 .toast-close { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: var(--radius-sm); background: transparent; border: none; cursor: pointer; color: var(--text-muted); }
 .toast-close:hover { color: var(--text-primary); background: var(--bg-card-hover); }
 .toast-close svg { width: 16px; height: 16px; }
+
+/* ── P4 T3 (UX-05): sticky layer sub-nav ── */
+.layer-subnav {
+  position: sticky; top: 64px; z-index: 50;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2) var(--space-4);
+  margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-2)) 0; padding: var(--space-2);
+  background: color-mix(in srgb, var(--bg-primary) var(--drawer-alpha), transparent);
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  border-bottom: 1px solid var(--border);
+}
+@media (max-width: 768px) { .layer-subnav { top: 56px; } }
+/* The padding keeps the links' focus ring inside the scroll box, which would clip it. */
+.layer-subnav-links { list-style: none; margin: -4px; padding: 4px; display: flex; gap: var(--space-1); overflow-x: auto; }
+.layer-subnav-links a {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 0 var(--space-3); border-radius: var(--radius-pill);
+  font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 600; color: var(--text-secondary); text-decoration: none;
+  white-space: nowrap; transition: var(--transition-ui);
+}
+.layer-subnav-links a:hover { color: var(--text-primary); background: var(--bg-card-hover); }
+.layer-subnav-links a.active { color: var(--accent-text); background: var(--accent-dim); }
+.layer-subnav-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); min-width: 0; flex: 1 1 260px; flex-wrap: wrap; }
+.layer-subnav-links { min-width: 0; max-width: 100%; }
+.layer-subnav-toggle {
+  display: inline-flex; align-items: center; gap: var(--space-1); min-height: 36px; padding: 0 var(--space-3);
+  border-radius: var(--radius-pill); border: 1px solid var(--control-border); background: transparent; cursor: pointer;
+  font: inherit; font-size: var(--fs-sm); color: var(--text-secondary);
+}
+.layer-subnav-toggle[aria-pressed="true"] { color: var(--text-primary); background: var(--bg-elevated); border-color: var(--text-muted); }
+.layer-subnav-toggle svg { width: 15px; height: 15px; }
+.layer-subnav-next {
+  display: inline-flex; align-items: center; gap: var(--space-1); min-height: 36px; min-width: 0; max-width: min(420px, 100%); padding: 0 var(--space-4);
+  border-radius: var(--radius-pill); border: none; cursor: pointer; text-decoration: none;
+  font: inherit; font-size: var(--fs-sm); font-weight: 700; background: var(--accent-text); color: var(--bg-primary);
+  box-shadow: 0 4px 16px var(--accent-glow); transition: var(--transition-ui);
+}
+.layer-subnav-next:hover { filter: brightness(1.08); }
+.layer-subnav-next svg { width: 16px; height: 16px; flex-shrink: 0; }
+.layer-subnav-next-label { font-weight: 600; }
+.layer-subnav-next-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* On a layer page, jumps and focused elements stop below the header and the sub-nav, whatever its height
+   (--subnav-h is set by LayerSubNav; WCAG 2.4.11). */
+html:has(.layer-subnav) { scroll-padding-top: calc(64px + var(--subnav-h, 56px) + 16px); }
+@media (max-width: 768px) { html:has(.layer-subnav) { scroll-padding-top: calc(56px + var(--subnav-h, 56px) + 16px); } }
+.hidden-done-note { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); font-style: italic; }
+/* Phones: one row. Links scroll sideways; the toggle and Next keep their full text for screen readers only. */
+@media (max-width: 639px) {
+  .layer-subnav { flex-wrap: nowrap; gap: var(--space-2); }
+  .layer-subnav-links { flex: 1 1 auto; }
+  .layer-subnav-actions { flex: 0 0 auto; flex-wrap: nowrap; }
+  .layer-subnav-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .layer-subnav-links a, .layer-subnav-toggle, .layer-subnav-next { padding: 0 var(--space-2); }
+}

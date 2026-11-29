@@ -5,9 +5,10 @@ import LayerCard from "./LayerCard"
 import WeeklyPlan from "./WeeklyPlan"
 import QuizSection from "./QuizSection"
 import Toast, { useToast } from "./ui/Toast"
+import LayerSubNav, { useHideDone } from "./LayerSubNav"
 import { api } from "@/lib/api-client"
 import {
-  getCompletedCount, getRequiredCount, applyItemToggle, makeToggleUndo, isQuizUnlocked, updateLayerEntry, resolveFailedSave,
+  getCompletedCount, getRequiredCount, applyItemToggle, makeToggleUndo, getNextOpenItem, isHiddenWhenDone, isQuizUnlocked, updateLayerEntry, resolveFailedSave,
 } from "@/lib/loader"
 import type { Layer, RoadmapProgress, LayerProgressEntry, ItemRef } from "@/types"
 
@@ -119,10 +120,15 @@ export default function LayerDetailClient({ layer, initialProgress, itemIndex, i
   const completedCount = getCompletedCount(layer, progress)
   const lpNow = progress.layerProgress[String(layer.id)] as LayerProgressEntry | undefined
   const quizUnlocked   = isQuizUnlocked(layer, progress)
+  const [hideDone, setHideDone] = useHideDone()
+  const doneIds  = lpNow?.coursesCompleted ?? []
+  const nextItem = getNextOpenItem(layer, doneIds)
 
   return (
-    <div style={{ display: "grid", gap: 32 }}>
+    <div className="layer-page">
       <Toast toast={toast} onDismiss={dismissToast} />
+      <LayerSubNav nextItem={nextItem} onOpenNext={openItem} quizNext={!nextItem && quizUnlocked && lpNow?.quizScore == null}
+        hideDone={hideDone} onHideDone={setHideDone} doneCount={layer.courses.filter((c) => isHiddenWhenDone(layer, doneIds, c)).length} />
       <LayerCard
         layer={layer}
         progress={progress}
@@ -133,6 +139,7 @@ export default function LayerDetailClient({ layer, initialProgress, itemIndex, i
         itemIndex={itemIndex}
         openItemId={openItemId}
         onOpenItem={openItem}
+        hideDone={hideDone}
       />
       <WeeklyPlan weeklyPlan={layer.weeklyPlan} currentWeek={progress.currentWeek}
         courses={layer.courses} completedIds={lpNow?.coursesCompleted ?? []} onOpenItem={openItem} />

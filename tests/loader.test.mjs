@@ -6,7 +6,7 @@ import fs from "node:fs"
 import path from "node:path"
 import {
   getRequiredCount, countDoneUnits, isLayerWorkDone, isQuizUnlocked, applyItemToggle, getLayerHours, getStageProgress,
-  getResumeItem, countStreak, makeToggleUndo,
+  getResumeItem, countStreak, makeToggleUndo, getNextOpenItem, isHiddenWhenDone,
 } from "../lib/loader.ts"
 import { verifyPassword, hashPassword } from "../lib/password.ts"
 
@@ -204,4 +204,20 @@ test("toggle undo: restores the item and the layer's start and completion fields
   assert.equal(done.completed, true)
   assert.equal(done.completedDate, "2026-11-01")
   assert.ok(done.coursesCompleted.includes("a"))
+})
+
+test("next open item: lowest order open core unit; done pick groups and optional items are skipped", () => {
+  assert.equal(getNextOpenItem(R2, []).id, "y")
+  assert.equal(getNextOpenItem(R2, ["z"]).id, "x")
+  assert.equal(getNextOpenItem(R2, ["z", "x"]), null)
+  assert.equal(getNextOpenItem(R2, ["w", "y"]).id, "x")
+})
+
+test("hide done: ticked items hide; a picked group hides its unticked core members; optional only when ticked", () => {
+  const ids = (done) => R2.courses.filter((c) => isHiddenWhenDone(R2, done, c)).map((c) => c.id)
+  assert.deepEqual(ids([]), [])
+  assert.deepEqual(ids(["y"]), ["y", "z"])
+  assert.deepEqual(ids(["w"]), ["w"])
+  const P = layer([item("p", { kind: "project" }), item("o", { pickGroup: "g", track: "optional" }), item("q", { pickGroup: "g" })])
+  assert.deepEqual(P.courses.filter((c) => isHiddenWhenDone(P, ["q"], c)).map((c) => c.id), ["q"])
 })

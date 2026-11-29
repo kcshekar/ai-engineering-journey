@@ -20,7 +20,7 @@ export default function WeeklyPlan({ weeklyPlan, currentWeek, courses = [], comp
   const byId = new Map(courses.map((c) => [c.id, c]))
   const done = new Set(completedIds)
   return (
-    <div className="weekly-plan">
+    <section className="weekly-plan" id="plan" aria-label="Weekly plan">
       <div className="weekly-plan-title">
         <CalendarDays /> Weekly Plan
       </div>
@@ -73,6 +73,6 @@ export default function WeeklyPlan({ weeklyPlan, currentWeek, courses = [], comp
           </motion.div>
         ))}
       </motion.div>
-    </div>
+    </section>
   )
 }

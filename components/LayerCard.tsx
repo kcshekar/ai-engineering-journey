@@ -14,7 +14,7 @@ import CoursePanel from "./CoursePanel"
 import PrereqChips, { type PrereqLink } from "./PrereqChips"
 import { useRouter } from "next/navigation"
 import { api } from "@/lib/api-client"
-import { getLayerDeadline, getDeadlineStatus, getCourseTimeline, getCourseWeekNum, countDoneUnits, getRequiredCount, getLayerHours, isLayerWorkDone } from "@/lib/loader"
+import { getLayerDeadline, getDeadlineStatus, getCourseTimeline, getCourseWeekNum, countDoneUnits, getRequiredCount, getLayerHours, isLayerWorkDone, isHiddenWhenDone } from "@/lib/loader"
 import type { Layer, RoadmapProgress, LayerProgressEntry, CourseMetaEntry, Course, Stage, ItemRef } from "@/types"
 
 
@@ -295,9 +295,11 @@ interface Props {
   /** The item whose drawer is open (owned by LayerDetailClient, so other sections can open items). */
   openItemId: string | null
   onOpenItem: (id: string | null) => void
+  /** Hide ticked items and finished pick groups (UX-05, set in the sub-nav). */
+  hideDone?: boolean
 }
 
-export default function LayerCard({ layer, progress, onToggleCourse, onActivity, onSaveDates, onSaveCourseTimeline, itemIndex, openItemId, onOpenItem }: Props) {
+export default function LayerCard({ layer, progress, onToggleCourse, onActivity, onSaveDates, onSaveCourseTimeline, itemIndex, openItemId, onOpenItem, hideDone = false }: Props) {
   const router = useRouter()
   const openCourse = layer.courses.find((c) => c.id === openItemId) ?? null
   const [courseMetas, setCourseMetas]     = useState<Record<string, CourseMetaEntry>>({})
@@ -334,109 +336,120 @@ export default function LayerCard({ layer, progress, onToggleCourse, onActivity,
 
   // Opening an item only opens it. The layer (and its deadline clock) starts on the first tick
   // (applyItemToggle) or when you set a start date yourself.
+  // Items ticked while "Hide done" is on; the set belongs to that toggle state and empties when it changes.
+  const [kept, setKept] = useState<{ hide: boolean; ids: Set<string> }>({ hide: hideDone, ids: new Set() })
+  const keptIds = kept.hide === hideDone ? kept.ids : new Set<string>()
+  const toggleKeep = (layerId: number, courseId: string) => {
+    if (hideDone) setKept((k) => ({ hide: hideDone, ids: new Set(k.hide === hideDone ? k.ids : []).add(courseId) }))
+    onToggleCourse(layerId, courseId)
+  }
   const openCoursePanel = useCallback((course: Course) => onOpenItem(course.id), [onOpenItem])
   const closeCoursePanel = useCallback(() => onOpenItem(null), [onOpenItem])
 
   return (
     <div className="layer-view">
-      <div className="layer-header">
-        <div className="layer-title-area">
-          <h2>Layer {layer.id}: {layer.title}</h2>
-          <p>{layer.description}</p>
-          <HoursChip layer={layer} />
-          {/* UX-08: fields the data had but the page never showed. */}
-          {(layer.appliesTo.length > 0 || layerProgress?.completedDate) && (
-            <div className="layer-facts">
-              {layerProgress?.completedDate && (
-                <span className="layer-completed-on"><Trophy size={13} aria-hidden="true" /> Completed on {fmtDay(layerProgress.completedDate)}</span>
-              )}
-              {layer.appliesTo.length > 0 && (
-                <span className="good-for">
-                  <span className="good-for-label">Good for</span>
-                  {layer.appliesTo.map((a) => <span key={a} className="good-for-chip">{appliesLabel(a)}</span>)}
-                </span>
-              )}
+      <div id="overview" className="layer-overview">
+        <div className="layer-header">
+          <div className="layer-title-area">
+            <h2>Layer {layer.id}: {layer.title}</h2>
+            <p>{layer.description}</p>
+            <HoursChip layer={layer} />
+            {/* UX-08: fields the data had but the page never showed. */}
+            {(layer.appliesTo.length > 0 || layerProgress?.completedDate) && (
+              <div className="layer-facts">
+                {layerProgress?.completedDate && (
+                  <span className="layer-completed-on"><Trophy size={13} aria-hidden="true" /> Completed on {fmtDay(layerProgress.completedDate)}</span>
+                )}
+                {layer.appliesTo.length > 0 && (
+                  <span className="good-for">
+                    <span className="good-for-label">Good for</span>
+                    {layer.appliesTo.map((a) => <span key={a} className="good-for-chip">{appliesLabel(a)}</span>)}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+          <div className="layer-progress-bar">
+            <ProgressBar
+              label="Core items done"
+              value={countDoneUnits(layer, layerProgress?.coursesCompleted ?? [])}
+              max={getRequiredCount(layer)}
+            />
+          </div>
+        </div>
+
+        <div className="deadline-row">
+          <div className="deadline-field">
+            <span className="deadline-field-label">Started</span>
+            {editingStart ? (
+              <input
+                ref={startInputRef}
+                type="date"
+                aria-label="Layer start date"
+                className="deadline-input"
+                defaultValue={layerProgress?.startedDate || ""}
+                onBlur={(e) => { setEditingStart(false); if (e.target.value) onSaveDates(layer.id, { started: true, startedDate: e.target.value }) }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") { setEditingStart(false); if ((e.target as HTMLInputElement).value) onSaveDates(layer.id, { started: true, startedDate: (e.target as HTMLInputElement).value }) }
+                  if (e.key === "Escape") setEditingStart(false)
+                }}
+              />
+            ) : (
+              <button className="deadline-value" onClick={() => setEditingStart(true)}>
+                {layerProgress?.startedDate ? fmt(layerProgress.startedDate) : "Not set"} <Pencil size={11} />
+              </button>
+            )}
+          </div>
+          <span className="deadline-sep">→</span>
+          <div className="deadline-field">
+            <span className="deadline-field-label">Deadline{!isCustomDeadline && deadline ? " (Auto)" : ""}</span>
+            {editingDeadline ? (
+              <input
+                ref={deadlineInputRef}
+                type="date"
+                aria-label="Layer deadline"
+                className="deadline-input"
+                defaultValue={deadline || ""}
+                onBlur={(e) => { setEditingDeadline(false); if (e.target.value) onSaveDates(layer.id, { deadline: e.target.value }) }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") { setEditingDeadline(false); if ((e.target as HTMLInputElement).value) onSaveDates(layer.id, { deadline: (e.target as HTMLInputElement).value }) }
+                  if (e.key === "Escape") setEditingDeadline(false)
+                }}
+              />
+            ) : (
+              <span className="deadline-value-group">
+                <button className="deadline-value" onClick={() => setEditingDeadline(true)}>
+                  {deadline ? fmt(deadline) : "Not set"} <Pencil size={11} />
+                </button>
+                {isCustomDeadline && (
+                  <button className="deadline-clear" onClick={() => onSaveDates(layer.id, { deadline: null })} title="Reset to auto">
+                    <X size={11} />
+                  </button>
+                )}
+              </span>
+            )}
+          </div>
+          {deadlineStatus !== "none" && (
+            <div className={`deadline-badge deadline-${deadlineStatus}`}>
+              {deadlineStatus === "overdue" ? `${Math.abs(daysRemaining!)}d overdue` : `${daysRemaining}d left`}
             </div>
           )}
         </div>
-        <div className="layer-progress-bar">
-          <ProgressBar
-            label="Core items done"
-            value={countDoneUnits(layer, layerProgress?.coursesCompleted ?? [])}
-            max={getRequiredCount(layer)}
-          />
-        </div>
-      </div>
 
-      <div className="deadline-row">
-        <div className="deadline-field">
-          <span className="deadline-field-label">Started</span>
-          {editingStart ? (
-            <input
-              ref={startInputRef}
-              type="date"
-              aria-label="Layer start date"
-              className="deadline-input"
-              defaultValue={layerProgress?.startedDate || ""}
-              onBlur={(e) => { setEditingStart(false); if (e.target.value) onSaveDates(layer.id, { started: true, startedDate: e.target.value }) }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") { setEditingStart(false); if ((e.target as HTMLInputElement).value) onSaveDates(layer.id, { started: true, startedDate: (e.target as HTMLInputElement).value }) }
-                if (e.key === "Escape") setEditingStart(false)
-              }}
-            />
-          ) : (
-            <button className="deadline-value" onClick={() => setEditingStart(true)}>
-              {layerProgress?.startedDate ? fmt(layerProgress.startedDate) : "Not set"} <Pencil size={11} />
-            </button>
-          )}
-        </div>
-        <span className="deadline-sep">→</span>
-        <div className="deadline-field">
-          <span className="deadline-field-label">Deadline{!isCustomDeadline && deadline ? " (Auto)" : ""}</span>
-          {editingDeadline ? (
-            <input
-              ref={deadlineInputRef}
-              type="date"
-              aria-label="Layer deadline"
-              className="deadline-input"
-              defaultValue={deadline || ""}
-              onBlur={(e) => { setEditingDeadline(false); if (e.target.value) onSaveDates(layer.id, { deadline: e.target.value }) }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") { setEditingDeadline(false); if ((e.target as HTMLInputElement).value) onSaveDates(layer.id, { deadline: (e.target as HTMLInputElement).value }) }
-                if (e.key === "Escape") setEditingDeadline(false)
-              }}
-            />
-          ) : (
-            <span className="deadline-value-group">
-              <button className="deadline-value" onClick={() => setEditingDeadline(true)}>
-                {deadline ? fmt(deadline) : "Not set"} <Pencil size={11} />
-              </button>
-              {isCustomDeadline && (
-                <button className="deadline-clear" onClick={() => onSaveDates(layer.id, { deadline: null })} title="Reset to auto">
-                  <X size={11} />
-                </button>
-              )}
-            </span>
-          )}
-        </div>
-        {deadlineStatus !== "none" && (
-          <div className={`deadline-badge deadline-${deadlineStatus}`}>
-            {deadlineStatus === "overdue" ? `${Math.abs(daysRemaining!)}d overdue` : `${daysRemaining}d left`}
+        <MustKnowCard layer={layer} />
+
+        {(deadlineStatus === "danger" || deadlineStatus === "overdue") && (
+          <div className={`deadline-banner deadline-banner-${deadlineStatus}`}>
+            {deadlineStatus === "danger"
+              ? <><AlertTriangle size={14} /> Deadline in {daysRemaining} day{daysRemaining !== 1 ? "s" : ""} — keep pushing!</>
+              : <><AlertCircle size={14} /> Deadline passed {Math.abs(daysRemaining!)} day{Math.abs(daysRemaining!) !== 1 ? "s" : ""} ago — time to catch up!</>}
           </div>
         )}
+
+        <StartHere text={layer.startHere} />
+        {/* UX-05: the layer's goals sit with the overview, before the items, instead of at the very end. */}
+        <OutcomesPanel layer={layer} complete={layerDone} />
       </div>
-
-      <MustKnowCard layer={layer} />
-
-      {(deadlineStatus === "danger" || deadlineStatus === "overdue") && (
-        <div className={`deadline-banner deadline-banner-${deadlineStatus}`}>
-          {deadlineStatus === "danger"
-            ? <><AlertTriangle size={14} /> Deadline in {daysRemaining} day{daysRemaining !== 1 ? "s" : ""} — keep pushing!</>
-            : <><AlertCircle size={14} /> Deadline passed {Math.abs(daysRemaining!)} day{Math.abs(daysRemaining!) !== 1 ? "s" : ""} ago — time to catch up!</>}
-        </div>
-      )}
-
-      <StartHere text={layer.startHere} />
 
       {(() => {
         const renderCard = (c: Course, compact = false) => (
@@ -448,14 +461,23 @@ export default function LayerCard({ layer, progress, onToggleCourse, onActivity,
             meta={courseMetas[c.id]}
             prereqsOf={prereqsOf}
             onPickPrereq={pickPrereq}
-            onToggle={(id) => onToggleCourse(layer.id, id)}
+            onToggle={(id) => toggleKeep(layer.id, id)}
             onOpen={openCoursePanel}
             onSaveTimeline={(cid, patch) => onSaveCourseTimeline(layer.id, cid, patch)}
             compact={compact}
           />
         )
         // Pick-one groups render as one grouped card, at the position of their first member.
-        const renderList = (items: Course[]) => {
+        const doneIds = layerProgress?.coursesCompleted ?? []
+        // "Hide done" (isHiddenWhenDone); items ticked while it is on stay until it changes, so a ticked
+        // card (and the keyboard focus on it) doesn't vanish. A note says how many cards are hidden.
+        const shown = (c: Course) => !hideDone || keptIds.has(c.id) || !isHiddenWhenDone(layer, doneIds, c)
+        const hiddenNote = (items: Course[]) => {
+          const n = items.filter((c) => !shown(c)).length
+          return n > 0 ? <p className="hidden-done-note">{n} item{n !== 1 ? "s" : ""} hidden (done)</p> : null
+        }
+        const renderList = (all: Course[]) => {
+          const items = all.filter(shown)
           const seen = new Set<string>()
           const core = items.filter((c) => c.track !== "optional")
           const optional = items.filter((c) => c.track === "optional")
@@ -466,7 +488,6 @@ export default function LayerCard({ layer, progress, onToggleCourse, onActivity,
             seen.add(c.pickGroup)
             const members = core.filter((m) => m.pickGroup === c.pickGroup)
             const label = layer.pickGroups?.find((g) => g.id === c.pickGroup)?.label ?? "Pick one"
-            const doneIds = layerProgress?.coursesCompleted ?? []
             const picked = members.some((m) => doneIds.includes(m.id))
             out.push(
               <motion.div key={`group-${c.pickGroup}`} className={`pick-group ${picked ? "is-picked" : ""}`} variants={fadeUp}>
@@ -481,7 +502,8 @@ export default function LayerCard({ layer, progress, onToggleCourse, onActivity,
           }
           return (
             <>
-              <motion.div className="courses-grid" variants={staggerList(out.length)} initial="hidden" animate="show">{out}</motion.div>
+              {hiddenNote(all)}
+              {out.length > 0 && <motion.div className="courses-grid" variants={staggerList(out.length)} initial="hidden" animate="show">{out}</motion.div>}
               {optional.length > 0 && (
                 <details className="optional-extras">
                   <summary><ChevronDown size={14} /> Optional extras ({optional.length})</summary>
@@ -498,7 +520,7 @@ export default function LayerCard({ layer, progress, onToggleCourse, onActivity,
         const projects = layer.courses.filter((c) => c.kind === "project")
         const hasStages = learning.some((c) => c.stage)
         return (
-          <>
+          <div id="items" className="layer-items">
             {hasStages ? (
               <>
                 {STAGES.map(({ id, label }) => {
@@ -532,8 +554,9 @@ export default function LayerCard({ layer, progress, onToggleCourse, onActivity,
                   <StageChip tone="project"><Hammer size={12} aria-hidden="true" /> Projects</StageChip>
                   <span className="stage-hours">Build it, keep the evidence</span>
                 </div>
+                {hiddenNote(projects)}
                 <motion.div className="projects-grid" variants={staggerList(projects.length)} initial="hidden" animate="show">
-                  {projects.map((p) => (
+                  {projects.filter(shown).map((p) => (
                     <div key={p.id} className="project-wrap">
                       {p.stage && <StageChip tone={p.stage} className="project-level">{STAGES.find((s) => s.id === p.stage)?.label}</StageChip>}
                       {renderCard(p)}
@@ -542,8 +565,7 @@ export default function LayerCard({ layer, progress, onToggleCourse, onActivity,
                 </motion.div>
               </section>
             )}
-            <OutcomesPanel layer={layer} complete={layerDone} />
-          </>
+          </div>
         )
       })()}
 
@@ -554,7 +576,7 @@ export default function LayerCard({ layer, progress, onToggleCourse, onActivity,
             course={openCourse}
             layerId={layer.id}
             isCompleted={layerProgress?.coursesCompleted.includes(openCourse.id) ?? false}
-            onToggle={onToggleCourse}
+            onToggle={toggleKeep}
             onClose={closeCoursePanel}
             prereqs={prereqsOf(openCourse)}
             onPickPrereq={pickPrereq}
