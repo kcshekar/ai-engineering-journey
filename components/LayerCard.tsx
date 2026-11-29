@@ -277,10 +277,21 @@ interface Props {
   onSaveCourseTimeline: (layerId: number, courseId: string, patch: Record<string, unknown>) => void
   // Items from every layer, so prerequisite hints can name items in earlier layers.
   allCourses?: Course[]
+  /** Item whose drawer opens on load (deep link `?item=`). */
+  initialItemId?: string
 }
 
-export default function LayerCard({ layer, progress, onToggleCourse, onActivity, onSaveDates, onSaveCourseTimeline, allCourses = layer.courses }: Props) {
-  const [openCourse, setOpenCourse]       = useState<typeof layer.courses[0] | null>(null)
+// Keeps `?item=<id>` in the address bar while a drawer is open, so the page can be reloaded or
+// bookmarked on that item. replaceState: opening items doesn't pile up Back steps.
+function setItemParam(id: string | null) {
+  const params = new URLSearchParams(window.location.search)
+  if (id) params.set("item", id); else params.delete("item")
+  const query = params.toString()
+  window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`)
+}
+
+export default function LayerCard({ layer, progress, onToggleCourse, onActivity, onSaveDates, onSaveCourseTimeline, allCourses = layer.courses, initialItemId }: Props) {
+  const [openCourse, setOpenCourse]       = useState<typeof layer.courses[0] | null>(() => layer.courses.find((c) => c.id === initialItemId) ?? null)
   const [courseMetas, setCourseMetas]     = useState<Record<string, CourseMetaEntry>>({})
   const [editingStart, setEditingStart]   = useState(false)
   const [editingDeadline, setEditingDeadline] = useState(false)
@@ -308,7 +319,8 @@ export default function LayerCard({ layer, progress, onToggleCourse, onActivity,
 
   // Opening an item only opens it. The layer (and its deadline clock) starts on the first tick
   // (applyItemToggle) or when you set a start date yourself.
-  const openCoursePanel = useCallback((course: Course) => { setOpenCourse(course) }, [])
+  const openCoursePanel = useCallback((course: Course) => { setOpenCourse(course); setItemParam(course.id) }, [])
+  const closeCoursePanel = useCallback(() => { setOpenCourse(null); setItemParam(null) }, [])
 
   return (
     <div className="layer-view">
@@ -514,7 +526,7 @@ export default function LayerCard({ layer, progress, onToggleCourse, onActivity,
             layerId={layer.id}
             isCompleted={layerProgress?.coursesCompleted.includes(openCourse.id) ?? false}
             onToggle={onToggleCourse}
-            onClose={() => setOpenCourse(null)}
+            onClose={closeCoursePanel}
             onActivity={onActivity}
             onMetaChange={refreshMetas}
           />

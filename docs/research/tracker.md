@@ -50,8 +50,8 @@ Every change we want to adopt, so nothing from the research gets lost. Plan: `do
 
 | ID | Change | Source | Phase | Status |
 |---|---|---|---|---|
-| UX-01 | "Continue where you left off" hero: last-engaged item, else first unticked; deep link `/layers/N?item=id` opens the drawer | 04 #1, 06 #2 | P4 | todo |
-| UX-02 | Bento dashboard: resume, review-due, streak, heatmap, week plan, 6–7 layer rings | 04 #2 | P4 | todo |
+| UX-01 | "Continue where you left off" hero: last-engaged item, else first unticked; deep link `/layers/N?item=id` opens the drawer | 04 #1, 06 #2 | P4 | done (P4 T1) |
+| UX-02 | Bento dashboard: resume, review-due, streak, heatmap, week plan, 6–7 layer rings | 04 #2 | P4 | done (P4 T1; review-due card waits for P6) |
 | UX-03 | "My notes" page listing your DB notes by layer and item; repo notes become a tab | 06 #3 | P4 | todo |
 | UX-04 | Accessible item drawer: `role=dialog`, focus trap and return, Escape, tablist semantics | 06 #5 | P4 | todo |
 | UX-05 | Layer page sticky sub-nav (Overview / Items / Plan / Quiz), goals at the top, collapse done items, "next item" button | 06 #9 | P4 | todo |
@@ -66,7 +66,7 @@ Every change we want to adopt, so nothing from the research gets lost. Plan: `do
 | UX-14 | Return-to-stop: finishing a slice scrolls to and flashes its map node | 03 #3 | P5 | todo |
 | UX-15 | Deep-linkable slices `?items=c1-c4,c9&stop=<id>` (parse and compress helpers) | 03 #1 | P5 | todo |
 | UX-16 | Weekly review card and week strip (what you did, what's next, due reviews) | 04 #10 | P6 | todo |
-| UX-17 | Stats strip in the header: layers, items, hours, projects, streak (as on CN/Bosscoder pages) | 01, 02 | P4 | todo |
+| UX-17 | Stats strip in the header: layers, items, hours, projects, streak (as on CN/Bosscoder pages) | 01, 02 | P4 | done (P4 T1; strip on the dashboard, not the global header) |
 | UX-18 | "Pick this if / skip if" cards for tool choices in pick groups | 03 #8 | P5 | todo |
 | UX-19 | Cross-tab sync event, so a tick in one tab updates the others | 03 #7 | P5 | parked |
 

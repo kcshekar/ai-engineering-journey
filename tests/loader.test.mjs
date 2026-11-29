@@ -6,6 +6,7 @@ import fs from "node:fs"
 import path from "node:path"
 import {
   getRequiredCount, countDoneUnits, isLayerWorkDone, isQuizUnlocked, applyItemToggle, getLayerHours, getStageProgress,
+  getResumeItem, countStreak,
 } from "../lib/loader.ts"
 import { verifyPassword, hashPassword } from "../lib/password.ts"
 
@@ -119,4 +120,70 @@ test("stage progress: required units per stage in order, a pick group once in it
     { stage: "intermediate", done: 1, required: 1 },
     { stage: "advanced", done: 0, required: 1 },
   ])
+})
+
+// UX-01 resume: two layers; L1 is done, L2 = core x (order 2), pick group h = {y (order 1), z}, optional w.
+const R1 = layer([item("a")], { id: 1 })
+const R2 = layer([
+  item("x", { order: 2 }),
+  item("y", { order: 1, pickGroup: "h" }),
+  item("z", { order: 3, pickGroup: "h" }),
+  item("w", { order: 4, track: "optional" }),
+], { id: 2 })
+const RP = { 1: entry(["a"], { completed: true }), 2: entry([]) }
+const T = "2026-11-29"
+
+test("resume: the most recently opened unticked item wins, also an optional one", () => {
+  const r = getResumeItem([R1, R2], RP, [
+    { courseId: "x", lastEngaged: "2026-11-20" },
+    { courseId: "w", lastEngaged: "2026-11-28" },
+  ], T)
+  assert.equal(r.item.id, "w")
+  assert.equal(r.layerId, 2)
+  assert.equal(r.reason, "recent")
+  assert.equal(r.lastEngaged, "2026-11-28")
+})
+
+test("resume: ticked items, done pick groups, stale and unknown ids are skipped", () => {
+  const rp = { ...RP, 2: entry(["z"]) }
+  const r = getResumeItem([R1, R2], rp, [
+    { courseId: "z", lastEngaged: "2026-11-29" },
+    { courseId: "y", lastEngaged: "2026-11-29" },
+    { courseId: "gone", lastEngaged: "2026-11-29" },
+    { courseId: "w", lastEngaged: "2026-11-01" },
+    { courseId: "a", lastEngaged: "2026-11-29" },
+  ], T)
+  assert.equal(r.item.id, "x")
+  assert.equal(r.reason, "next")
+  assert.equal(r.lastEngaged, null)
+})
+
+test("resume: with nothing opened, the first open core unit of the current layer by order", () => {
+  assert.equal(getResumeItem([R1, R2], RP, [], T).item.id, "y")
+  assert.equal(getResumeItem([R1, R2], { ...RP, 2: entry(["y", "x"]) }, [], T), null)
+})
+
+test("streak: consecutive active days ending today", () => {
+  const m = { "2026-11-29": { total: 1 }, "2026-11-28": { total: 3 }, "2026-11-26": { total: 1 } }
+  assert.equal(countStreak(m, T), 2)
+  assert.equal(countStreak(m, "2026-11-30"), 0)
+})
+
+test("resume: timestamps pick the item opened last on the same day", () => {
+  const r = getResumeItem([R1, R2], RP, [
+    { courseId: "w", lastEngaged: "2026-11-29T08:00:00.000Z" },
+    { courseId: "x", lastEngaged: "2026-11-29T15:30:00.000Z" },
+  ], T)
+  assert.equal(r.item.id, "x")
+  assert.equal(r.reason, "recent")
+})
+
+test("resume: once the last opened item is done, an older open item doesn't come back", () => {
+  const rp = { ...RP, 2: entry(["x"]) }
+  const r = getResumeItem([R1, R2], rp, [
+    { courseId: "w", lastEngaged: "2026-11-27T10:00:00.000Z" },
+    { courseId: "x", lastEngaged: "2026-11-28T10:00:00.000Z" },
+  ], T)
+  assert.equal(r.reason, "next")
+  assert.equal(r.item.id, "y")
 })

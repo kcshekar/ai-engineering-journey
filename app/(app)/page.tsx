@@ -1,11 +1,11 @@
 import { redirect } from "next/navigation"
 import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
-import { progress, activity } from "@/lib/db/schema"
+import { progress, activity, courseMeta } from "@/lib/db/schema"
 import { eq, and } from "drizzle-orm"
 import DashboardClient from "@/components/DashboardClient"
 import { getRoadmapLayers } from "@/lib/roadmap-data"
-import { getEffectiveCurrentLayer, getCurrentWeekNum } from "@/lib/loader"
+import { getEffectiveCurrentLayer, getCurrentWeekNum, getResumeItem, localDateKey } from "@/lib/loader"
 import metaData from "@/data/roadmaps/ai-engineering/meta.json"
 import type { LayerProgressEntry, ActivityDay, RoadmapData, RoadmapMeta } from "@/types"
 
@@ -18,11 +18,13 @@ export default async function DashboardPage() {
   }
   const userId  = session.user.id
 
-  const [progressRows, activityRows] = await Promise.all([
+  const [progressRows, activityRows, engagedRows] = await Promise.all([
     db.select().from(progress).where(
       and(eq(progress.userId, userId), eq(progress.roadmapId, "ai-engineering"))
     ),
     db.select().from(activity).where(eq(activity.userId, userId)),
+    db.select({ courseId: courseMeta.courseId, lastEngaged: courseMeta.lastEngaged })
+      .from(courseMeta).where(eq(courseMeta.userId, userId)),
   ])
 
   const layerProgressMap: Record<string, LayerProgressEntry> = {}
@@ -70,5 +72,8 @@ export default async function DashboardPage() {
     },
   }
 
-  return <DashboardClient initialRoadmap={roadmap} initialActivityMap={activityMap} />
+  // lastEngaged is the server's (UTC) day, so the resume window is measured on the server's day too.
+  const resume = getResumeItem(layers, layerProgressMap, engagedRows, localDateKey())
+
+  return <DashboardClient initialRoadmap={roadmap} initialActivityMap={activityMap} resume={resume} />
 }

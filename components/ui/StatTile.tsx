@@ -6,7 +6,7 @@ import { motion } from "framer-motion"
 import type { LucideIcon } from "lucide-react"
 import { DURATION, EASE_OUT, staggerDelay } from "@/lib/motion"
 
-export type StatTone = "green" | "cyan" | "amber" | "purple"
+export type StatTone = "green" | "cyan" | "amber" | "purple" | "rose"
 
 interface Props {
   icon: LucideIcon

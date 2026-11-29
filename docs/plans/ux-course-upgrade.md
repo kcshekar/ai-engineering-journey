@@ -3,7 +3,7 @@ type: plan
 title: UX redesign and 2026 curriculum upgrade
 status: active
 size: M
-updated: 2026-11-25
+updated: 2026-11-29
 covers: [docs/research/, docs/decisions/0002-curriculum-structure-and-tracks.md, app/, components/, lib/, types/index.ts, data/roadmaps/ai-engineering/, scripts/check-content.mjs, app/globals.css]
 ---
 
@@ -28,7 +28,7 @@ Every change has an ID in `docs/research/tracker.md`. Phases list IDs, not repea
 | R7 | "If you are not able to access the full content … let me know or help me with steps on how to get it" | `docs/research/README.md` |
 | R8 | "You can use multiple parallel agents … Update the docs accordingly" | P0 (6 tracks) and every phase |
 | R9 | "during the process anything adapting makes it advantage, then plan it and update" | standing rule: tracker row first, then phase |
-| R10 | "process the above request in separate branch with commit message without adding a claude tag" | all (research on `feat/ux-course-research`, merged 2026-11-25; P1 on `feat/ux-course-upgrade`, merged as PR #1 `a43a350`; P2 on `feat/ux-course-p2`) |
+| R10 | "process the above request in separate branch with commit message without adding a claude tag" | all (research on `feat/ux-course-research`, merged 2026-11-25; P1 on `feat/ux-course-upgrade`, merged as PR #1 `a43a350`; P2 on `feat/ux-course-p2`; P3 on `feat/ux-course-p3`; P4 on `feat/ux-course-p4`) |
 | R13 | "once you verify with them and it all looks good, shall we proceed with the our initial plan?" (2026-11-25: plan approved after re-checking it against the Next 16, API-input and lint commits) | P1 onward |
 | R11 | "Once everything is done with all things we planned then we merge it main branch" | P8 |
 | R12 | "auto commit and push changes to sub branch not main branch, when planned things are done" | all (commit and push at each green phase) |
@@ -113,7 +113,7 @@ Every change has an ID in `docs/research/tracker.md`. Phases list IDs, not repea
 
 ### P4: Daily loop and pages (M)
 - Entry: P3 done.
-- [ ] T1 UX-01 resume hero and deep link; UX-02 bento dashboard; UX-17 stats strip
+- [x] T1 UX-01 resume hero and deep link; UX-02 bento dashboard; UX-17 stats strip. Done 2026-11-29 on `feat/ux-course-p4` (stacked on P3): `getResumeItem` (the item you opened last, from `course_meta.lastEngaged`, now a full timestamp, within 14 days and still open; else the first open core unit of the current layer; tested) drives a resume hero whose button opens `/layers/N?item=id`; the layer page opens that drawer and the drawer keeps `?item=` in the URL (`replaceState`). Bento grid (12/6/1 columns): hero, overall ring, 5-tile stats strip (layers, items, hours, projects, streak), week plan, 7 layer rings, heatmap, build and Python cards. The stats strip sits at the top of the dashboard, not in the global header, so other pages make no extra queries. Review-due waits for P6 (`reviews` table). No schema change. Reviewer (Opus): 0 high, 3 medium, 7 low; fixed all but two: a deep-linked open still counts as a view (kept), and drawer focus on load goes to T2. Screens checked on a temporary preview route with fixture progress, dark and light, 1280/820/390 px (deleted).
 - [ ] T2 UX-04 accessible drawer; UX-06 "About this item"; UX-07 prereq chips; UX-08 hidden fields; DS-06 Drawer and Tabs (CoursePanel tabs need `role=tab` and `aria-selected`) and Toast (save failures, 5 s undo)
 - [ ] T3 UX-05 layer sub-nav and next-item button
 - [ ] T4 UX-03 "My notes" page; UX-09 and FX-11 generated projects page

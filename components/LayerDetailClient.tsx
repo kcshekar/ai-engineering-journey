@@ -14,6 +14,8 @@ interface Props {
   layer: Layer
   initialProgress: RoadmapProgress
   allCourses: Course[]
+  /** Item whose drawer opens on load (deep link `?item=`). */
+  initialItemId?: string
 }
 
 type Mutate = (lp: LayerProgressEntry) => void
@@ -21,7 +23,7 @@ type Write = (lp: LayerProgressEntry) => Promise<boolean>
 
 const FAILED = "Couldn't save your change, so it was undone. Check your connection and try again."
 
-export default function LayerDetailClient({ layer, initialProgress, allCourses }: Props) {
+export default function LayerDetailClient({ layer, initialProgress, allCourses, initialItemId }: Props) {
   const [progress, setProgress] = useState(initialProgress)
   const [saveError, setSaveError] = useState<string | null>(null)
   // Latest rendered progress, read when a save fails later. Writes go through one queue so they
@@ -101,6 +103,7 @@ export default function LayerDetailClient({ layer, initialProgress, allCourses }
         onSaveDates={handleSaveDates}
         onSaveCourseTimeline={handleSaveCourseTimeline}
         allCourses={allCourses}
+        initialItemId={initialItemId}
       />
       <WeeklyPlan weeklyPlan={layer.weeklyPlan} currentWeek={progress.currentWeek} />
       <QuizSection

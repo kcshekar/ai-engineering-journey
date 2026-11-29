@@ -2,7 +2,7 @@
 
 import { useMemo } from "react"
 import { Flame } from "lucide-react"
-import { addDays, parseDateKey } from "@/lib/loader"
+import { addDays, parseDateKey, countStreak } from "@/lib/loader"
 import { useLocalToday } from "./useLocalToday"
 import type { ActivityDay } from "@/types"
 
@@ -74,12 +74,7 @@ export default function StreakGraph({ activityMap }: Props) {
 
   const totalDays = useMemo(() => Object.values(activityMap).filter((v) => v.total > 0).length, [activityMap])
 
-  const streak = useMemo(() => {
-    if (!today) return null
-    let count = 0
-    while (activityMap[addDays(today, -count)]?.total) count++
-    return count
-  }, [activityMap, today])
+  const streak = useMemo(() => (today ? countStreak(activityMap, today) : null), [activityMap, today])
 
   return (
     <div className="streak-card">

@@ -19,12 +19,14 @@ export async function POST(req: NextRequest) {
   const wrong = invalidFields(COURSE_META_FIELDS, patch)
   if (wrong.length) return badRequest(`invalid patch fields: ${wrong.join(", ")}`)
   const id = `${userId}-${courseId}`
-  const today = new Date().toISOString().split("T")[0]
+  // Full UTC timestamp, so the dashboard can tell which item was opened last on the same day (UX-01).
+  // Older rows hold a bare "YYYY-MM-DD"; both sort correctly as strings.
+  const now = new Date().toISOString()
 
   const existing = await db.select().from(courseMeta).where(eq(courseMeta.id, id)).then((r) => r[0])
 
   if (existing) {
-    const setObj: Record<string, unknown> = { lastEngaged: today }
+    const setObj: Record<string, unknown> = { lastEngaged: now }
     for (const [k, v] of Object.entries(patch)) {
       if (v === "__inc__") {
         const colMap: Record<string, unknown> = {
@@ -38,7 +40,7 @@ export async function POST(req: NextRequest) {
     }
     await db.update(courseMeta).set(setObj as never).where(eq(courseMeta.id, id))
   } else {
-    const vals: Record<string, unknown> = { id, userId, courseId, lastEngaged: today, views: 0, noteChars: 0, codeChars: 0, codeRuns: 0, hasNotes: false, hasCode: false }
+    const vals: Record<string, unknown> = { id, userId, courseId, lastEngaged: now, views: 0, noteChars: 0, codeChars: 0, codeRuns: 0, hasNotes: false, hasCode: false }
     for (const [k, v] of Object.entries(patch)) {
       vals[k] = v === "__inc__" ? 1 : v
     }

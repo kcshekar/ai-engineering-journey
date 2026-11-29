@@ -130,6 +130,7 @@ export default function QuizSection({
 
   return (
     <motion.div
+      id="quiz"
       className={`quiz-section ${isUnlocked ? "quiz-unlocked" : "quiz-locked"}`}
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}

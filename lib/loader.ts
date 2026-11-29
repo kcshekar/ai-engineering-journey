@@ -1,4 +1,4 @@
-import type { Layer, LayerProgressEntry, WeekPlan, RoadmapProgress, ActivityDay, Stage } from "@/types"
+import type { Layer, LayerProgressEntry, WeekPlan, RoadmapProgress, ActivityDay, Stage, Course } from "@/types"
 
 // Dates are "YYYY-MM-DD" keys in the learner's local time. Never use toISOString() for a day:
 // it is UTC, so east of UTC local midnight becomes the previous day.
@@ -70,6 +70,13 @@ export function getHoursDone(layers: Layer[], progress: RoadmapProgress): number
     for (const item of layer.courses) if (done.has(item.id)) hours += item.hours ?? 0
   }
   return Math.round(hours * 10) / 10
+}
+
+/** Consecutive active days ending today (0 when today has no activity yet). */
+export function countStreak(activityMap: Record<string, ActivityDay>, today: string): number {
+  let count = 0
+  while (activityMap[addDays(today, -count)]?.total) count++
+  return count
 }
 
 /** Days with any activity in the last `days` days, today included. */
@@ -306,4 +313,55 @@ export function calculateOverallProgress(layers: Layer[], progress: RoadmapProgr
     completed += getCompletedCount(layer, progress)
   })
   return total > 0 ? Math.round((completed / total) * 100) : 0
+}
+
+export interface EngagedItem { courseId: string; lastEngaged: string | null }
+export interface ResumeTarget {
+  layerId: number
+  item: Course
+  /** "recent": the item you opened last, still open; "next": the first open core item of the current layer. */
+  reason: "recent" | "next"
+  lastEngaged: string | null
+}
+
+/** How far back an opened item still counts as "where you left off". */
+export const RESUME_WINDOW_DAYS = 14
+
+/**
+ * UX-01: the item the dashboard offers to resume. The item you opened last (within RESUME_WINDOW_DAYS of
+ * `today`), if it isn't done yet; once it is done, the first open required unit of the current layer
+ * (lowest `order`; a pick group offers its first item), so an item abandoned earlier never comes back.
+ * An item counts as done when it is ticked or its pick group is done. `lastEngaged` is an ISO timestamp
+ * (older rows: a bare date). Null when no layer has open core work: the roadmap's core is finished.
+ */
+export function getResumeItem(
+  layers: Layer[],
+  layerProgress: Record<string, LayerProgressEntry>,
+  engaged: EngagedItem[],
+  today: string,
+): ResumeTarget | null {
+  const doneIn = (layer: Layer) => {
+    const ticked = new Set(layerProgress[String(layer.id)]?.coursesCompleted ?? [])
+    const groupsDone = new Set(layer.courses.filter((c) => c.pickGroup && ticked.has(c.id)).map((c) => c.pickGroup))
+    return (c: Course) => ticked.has(c.id) || (!!c.pickGroup && groupsDone.has(c.pickGroup))
+  }
+  const where = new Map<string, { layer: Layer; item: Course }>()
+  for (const layer of layers) for (const item of layer.courses) where.set(item.id, { layer, item })
+
+  const oldest = addDays(today, -RESUME_WINDOW_DAYS)
+  const last = engaged
+    .filter((e) => e.lastEngaged && e.lastEngaged.slice(0, 10) >= oldest && where.has(e.courseId))
+    .map((e) => ({ ...where.get(e.courseId)!, lastEngaged: e.lastEngaged! }))
+    .sort((a, b) => b.lastEngaged.localeCompare(a.lastEngaged) || a.layer.id - b.layer.id || a.item.order - b.item.order)[0]
+  if (last && !doneIn(last.layer)(last.item)) return { layerId: last.layer.id, item: last.item, reason: "recent", lastEngaged: last.lastEngaged }
+
+  const layer = getEffectiveCurrentLayer(layers, layerProgress)
+  const isDone = doneIn(layer)
+  const byId = new Map(layer.courses.map((c) => [c.id, c]))
+  const next = getRequiredUnits(layer)
+    .map((ids) => ids.map((id) => byId.get(id)!).sort((a, b) => a.order - b.order))
+    .filter((unit) => !unit.some(isDone))
+    .map((unit) => unit[0])
+    .sort((a, b) => a.order - b.order)[0]
+  return next ? { layerId: layer.id, item: next, reason: "next", lastEngaged: null } : null
 }

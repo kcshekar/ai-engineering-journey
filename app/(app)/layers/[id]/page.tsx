@@ -8,7 +8,10 @@ import { getRoadmapLayers } from "@/lib/roadmap-data"
 import { getCurrentWeekNum } from "@/lib/loader"
 import type { LayerProgressEntry, RoadmapProgress } from "@/types"
 
-interface Props { params: Promise<{ id: string }> }
+interface Props {
+  params: Promise<{ id: string }>
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}
 
 export async function generateMetadata({ params }: Props) {
   const { id } = await params
@@ -16,8 +19,10 @@ export async function generateMetadata({ params }: Props) {
   return { title: layer ? `Layer ${layer.id}: ${layer.title}` : "Layer not found" }
 }
 
-export default async function LayerDetailPage({ params }: Props) {
+export default async function LayerDetailPage({ params, searchParams }: Props) {
   const { id } = await params
+  // UX-01 deep link: /layers/N?item=<id> opens that item's drawer; an id from another layer is ignored.
+  const { item } = await searchParams
   const layerId = parseInt(id)
 
   const allLayers = getRoadmapLayers("ai-engineering")
@@ -60,5 +65,7 @@ export default async function LayerDetailPage({ params }: Props) {
     totalHoursSpent: 0,
   }
 
-  return <LayerDetailClient layer={layer} initialProgress={initialProgress} allCourses={allLayers.flatMap((l) => l.courses)} />
+  const initialItemId = typeof item === "string" && layer.courses.some((c) => c.id === item) ? item : undefined
+
+  return <LayerDetailClient key={`${layer.id}-${initialItemId ?? ""}`} layer={layer} initialProgress={initialProgress} allCourses={allLayers.flatMap((l) => l.courses)} initialItemId={initialItemId} />
 }
