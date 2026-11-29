@@ -28,12 +28,27 @@ interface Props {
   currentLayer: Layer
   /** True when that layer's quiz has no score yet. */
   quizPending: boolean
+  /** Set (to the track's label) when every required stop of a narrower track is cleared but the roadmap isn't. */
+  trackDone?: string
 }
 
 // UX-01: one click from the dashboard to the item you were on, or the next open core item.
-export default function ResumeHero({ resume, currentLayer, quizPending }: Props) {
+export default function ResumeHero({ resume, currentLayer, quizPending, trackDone }: Props) {
   const today = useLocalToday()
   const enter = { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, transition: { duration: DURATION.slow, ease: EASE_OUT } }
+
+  if (!resume && trackDone) {
+    return (
+      <motion.section className="resume-hero bento-resume" aria-labelledby="resume-title" {...enter}>
+        <div className="resume-kicker"><Trophy aria-hidden="true" /> {trackDone} track complete</div>
+        <h2 id="resume-title" className="resume-title">Every required stop in your track is cleared</h2>
+        <p className="resume-why">Stages your track marks optional still have open items. Pick a wider track, or keep going on the map.</p>
+        <div className="resume-actions">
+          <Link className="resume-cta" href="/map">Open the map <ArrowRight aria-hidden="true" /></Link>
+        </div>
+      </motion.section>
+    )
+  }
 
   if (!resume) {
     return (

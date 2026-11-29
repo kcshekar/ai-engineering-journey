@@ -20,7 +20,7 @@ function typingIn(t: EventTarget | null) {
 }
 
 const SHORTCUTS: [string, string][] = [
-  ["Ctrl/⌘ + K", "Open the command palette (outside the code editor)"],
+  ["Ctrl/⌘ + K", "Open the command palette (not while a drawer is open)"],
   ["?", "Show these shortcuts"],
   ["Esc", "Close a drawer or dialog"],
   ["Ctrl/⌘ + S", "Save notes and code (item drawer)"],
@@ -53,7 +53,11 @@ export default function CommandPalette({ index }: { index: PaletteEntry[] }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && (e.key.toLowerCase() === "k" || e.code === "KeyK")) { e.preventDefault(); openPalette() }
+      if ((e.metaKey || e.ctrlKey) && (e.key.toLowerCase() === "k" || e.code === "KeyK")) {
+        // Not over an open drawer or dialog: jumping away from there would unmount an item drawer without saving its notes.
+        if (document.querySelector('[role="dialog"][aria-modal="true"]')) return
+        e.preventDefault(); openPalette()
+      }
       else if (e.key === "?" && !e.metaKey && !e.ctrlKey && !typingIn(e.target)) { e.preventDefault(); setOpen("keys") }
     }
     const onOpen = () => openPalette()

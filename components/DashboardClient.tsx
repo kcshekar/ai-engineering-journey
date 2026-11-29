@@ -32,7 +32,7 @@ interface Props {
   /** TR-01: the chosen track, its overall % and which layers it makes optional. */
   /** LM-02: cards due now and new cards ready, for the review badge. */
   reviewInfo?: { due: number; fresh: number }
-  trackInfo?: { tracks: { id: string; label: string; description: string }[]; current: string; percent: number; xp: number; rank: string; excellent: number; optionality: Record<number, "all" | "some" | "none"> }
+  trackInfo?: { tracks: { id: string; label: string; description: string }[]; current: string; percent: number; xp: number; rank: string; excellent: number; optionality: Record<number, "all" | "some" | "none">; trackDone?: string }
 }
 
 export default function DashboardClient({ initialRoadmap, initialActivityMap, resume, trackInfo, reviewInfo }: Props) {
@@ -67,7 +67,7 @@ export default function DashboardClient({ initialRoadmap, initialActivityMap, re
   return (
     <motion.div className="dashboard bento" variants={pageVariants} initial="initial" animate="in">
       <h1 className="sr-only">Dashboard</h1>
-      <ResumeHero resume={resume} currentLayer={currentLayer} quizPending={currentLayerProgress?.quizScore == null} />
+      <ResumeHero resume={resume} currentLayer={currentLayer} quizPending={currentLayerProgress?.quizScore == null} trackDone={trackInfo?.trackDone} />
 
       <div className="progress-ring-card bento-ring">
         <RoadmapSelector meta={roadmap.meta} />

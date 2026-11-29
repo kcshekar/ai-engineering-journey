@@ -101,6 +101,8 @@ export default async function DashboardPage() {
     rank: quest.rank,
     excellent: layers.filter((l) => layerExcellence(l, layerProgressMap).excellent).length,
     optionality: Object.fromEntries(layers.map((l) => [l.id, layerOptionality(track, l.id)])),
+    // A narrower track can be finished while the roadmap isn't: the hero says so instead of "every core item is ticked".
+    trackDone: !quest.current && track.id !== TRACKS.default ? track.label : undefined,
   }
 
   // LM-02: the review queue's due badge.

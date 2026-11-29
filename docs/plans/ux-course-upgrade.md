@@ -152,7 +152,7 @@ Every change has an ID in `docs/research/tracker.md`. Phases list IDs, not repea
 
 ### P8: Review and merge
 - Entry: P1–P7 exits met.
-- [~] T1 `code-review` and `reviewer` against R1–R14; fix the findings (2026-11-29: the requirements reviewer ran and its doc fixes are applied; the `code-review` pass stopped at the account spend limit, so rerun it)
+- [x] T1 `code-review` and `reviewer` against R1–R14; fix the findings (2026-11-29: the requirements reviewer ran and its doc fixes are applied. `/code-review high` over `feat/ux-course-p4` vs main: 2 important, 7 small. Fixed: Ctrl/⌘+K no longer opens over a drawer or dialog, where jumping away lost unsaved notes; the day streak no longer drops to 0 before your first action of the day; note "Saved" dates use your local day; heatmap tooltips list reviews; a finished narrower track says "track complete" instead of "every core item is ticked"; the track picker shows your pick at once; one lib import gained its `.ts`. Not changed: the "push the schema before deploying" finding (dev and Vercel share one Turso DB, migrated and checked in P6 T1), and the pick-group stage rule (`check-content` already enforces it).)
 - [ ] T2 Update README, AGENTS.md, roadmap `## Now`; delete this plan (git keeps it)
 - [ ] T3 You approve → merge the stack `feat/ux-course-p2` → `-p3` → `-p4` into main, in order (you merge, or I merge on your explicit go). P6 closed 2026-11-29 (gates approved and built).
 - Exit: `npm run verify` green on main · `npm run build` passes.

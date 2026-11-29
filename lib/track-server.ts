@@ -1,6 +1,6 @@
 import { cookies } from "next/headers"
 import tracksFile from "@/data/roadmaps/ai-engineering/tracks.json"
-import { pickTrack, TRACK_COOKIE, type Track, type TracksFile } from "./tracks"
+import { pickTrack, TRACK_COOKIE, type Track, type TracksFile } from "./tracks.ts"
 
 export const TRACKS = tracksFile as TracksFile
 

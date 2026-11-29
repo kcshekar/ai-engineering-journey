@@ -73,9 +73,14 @@ export function getHoursDone(layers: Layer[], progress: RoadmapProgress): number
 }
 
 /** Consecutive active days ending today (0 when today has no activity yet). */
+/**
+ * Consecutive active days up to today. A today with no activity yet doesn't break the run (the day isn't
+ * over), so the count starts from yesterday until you do something today.
+ */
 export function countStreak(activityMap: Record<string, ActivityDay>, today: string): number {
+  const start = activityMap[today]?.total ? 0 : 1
   let count = 0
-  while (activityMap[addDays(today, -count)]?.total) count++
+  while (activityMap[addDays(today, -(start + count))]?.total) count++
   return count
 }
 

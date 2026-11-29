@@ -3,7 +3,7 @@ import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { notes } from "@/lib/db/schema"
 import { eq, and } from "drizzle-orm"
-import { badRequest, readBody, layerIdOf, courseIdOf, contentOf } from "@/lib/api-input"
+import { badRequest, readBody, layerIdOf, courseIdOf, contentOf, activityDayOf } from "@/lib/api-input"
 
 export async function GET(req: NextRequest) {
   const session = await auth()
@@ -33,7 +33,8 @@ export async function POST(req: NextRequest) {
   const content  = contentOf(body?.content)
   if (!courseId || !layerId || content === null) return badRequest("courseId, layerId and content (a string up to 200 KB) are required")
   const id = `${userId}-${layerId}-${courseId}`
-  const updatedAt = new Date().toISOString().split("T")[0]
+  // The learner's local day (sent by the client, checked to be within a day of UTC), not the server's UTC day.
+  const updatedAt = activityDayOf(body?.date)
 
   await db.insert(notes)
     .values({ id, userId, layerId, courseId, content, updatedAt })

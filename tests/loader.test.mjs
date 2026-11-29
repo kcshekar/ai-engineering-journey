@@ -164,10 +164,13 @@ test("resume: with nothing opened, the first open core unit of the current layer
   assert.equal(getResumeItem([R1, R2], { ...RP, 2: entry(["y", "x"]) }, [], T), null)
 })
 
-test("streak: consecutive active days ending today", () => {
+test("streak: consecutive active days ending today; a quiet today so far doesn't break it", () => {
   const m = { "2026-11-29": { total: 1 }, "2026-11-28": { total: 3 }, "2026-11-26": { total: 1 } }
   assert.equal(countStreak(m, T), 2)
-  assert.equal(countStreak(m, "2026-11-30"), 0)
+  // The morning after: nothing yet on the 30th, so the run through the 29th still counts.
+  assert.equal(countStreak(m, "2026-11-30"), 2)
+  // A whole missed day does break it.
+  assert.equal(countStreak(m, "2026-12-01"), 0)
 })
 
 test("resume: timestamps pick the item opened last on the same day", () => {

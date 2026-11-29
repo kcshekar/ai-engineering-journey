@@ -48,6 +48,9 @@ function tooltip(cell: ReturnType<typeof buildGrid>[0][0]) {
   if (view)     parts.push(`${view} view${view !== 1 ? "s" : ""}`)
   if (notes)    parts.push(`${notes} note save${notes !== 1 ? "s" : ""}`)
   if (code)     parts.push(`${code} code save${code !== 1 ? "s" : ""}`)
+  // Review ratings count toward the total only (no column of their own), so they are what's left over.
+  const reviews = cell.total - view - notes - code - complete
+  if (reviews > 0) parts.push(`${reviews} review${reviews !== 1 ? "s" : ""}`)
   if (complete) parts.push(`${complete} course${complete !== 1 ? "s" : ""} completed`)
   return parts.join(" · ")
 }

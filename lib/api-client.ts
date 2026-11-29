@@ -39,7 +39,7 @@ export const api = {
   getNotes: (courseId: string, layerId: number): Promise<{ content?: string }> =>
     get("/notes", { courseId, layerId: String(layerId) }),
   saveNotes: (courseId: string, layerId: number, content: string) =>
-    save("/notes", { courseId, layerId, content }),
+    save("/notes", { courseId, layerId, content, date: localDateKey() }),
 
   getCode: (courseId: string, layerId: number): Promise<{ content?: string }> =>
     get("/code", { courseId, layerId: String(layerId) }),
