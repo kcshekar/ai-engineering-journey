@@ -75,6 +75,12 @@ function checkItem(item, where, pickGroupIds) {
   if (item.pickGroup !== undefined && !pickGroupIds.has(item.pickGroup)) {
     errors.push(`${where}: pickGroup "${item.pickGroup}" is not in this layer's pickGroups`)
   }
+  // UX-18: "pick this if / skip if" only makes sense when there is a choice to make.
+  for (const field of ["pickIf", "skipIf"]) {
+    if (item[field] === undefined) continue
+    if (!isStrArray(item[field]) || !item[field].length) errors.push(`${where}: ${field} must be a non-empty list of strings`)
+    if (!item.pickGroup) errors.push(`${where}: ${field} is only for items in a pick group`)
+  }
   for (const field of ["prereqs", "skills", "keep"]) {
     if (item[field] !== undefined && !isStrArray(item[field])) {
       errors.push(`${where}: ${field} must be a list of strings`)
@@ -95,6 +101,32 @@ function checkItem(item, where, pickGroupIds) {
     if (pc.tests !== undefined && !isStr(pc.tests)) errors.push(`${where}: pythonChallenge.tests must be Python code`)
     if (pc.hints !== undefined && !isStrArray(pc.hints)) errors.push(`${where}: pythonChallenge.hints must be a list of strings`)
   }
+}
+
+// TR-01: tracks.json is optional. Each track marks whole layers ("all") or some stages optional.
+function checkTracks(file, where, stagesByLayer) {
+  if (!fs.existsSync(file)) return
+  const data = readJson(file, where)
+  if (!isObj(data)) { if (data !== null) errors.push(`${where}: must hold an object`); return }
+  const ids = new Set()
+  for (const t of list(data.tracks, where, "tracks")) {
+    if (!isObj(t) || !isStr(t.id) || !isStr(t.label) || !isStr(t.description)) { errors.push(`${where}: each track needs an id, a label and a description`); continue }
+    const tw = `${where} track ${t.id}`
+    if (ids.has(t.id)) errors.push(`${tw}: listed twice`)
+    ids.add(t.id)
+    if (!isObj(t.optional)) { errors.push(`${tw}: optional must map layer ids to "all" or a list of stages`); continue }
+    for (const [layerId, v] of Object.entries(t.optional)) {
+      const used = stagesByLayer.get(Number(layerId))
+      if (!used) { errors.push(`${tw}: layer ${layerId} does not exist`); continue }
+      if (v === "all") continue
+      if (!Array.isArray(v) || !v.length) { errors.push(`${tw}: layer ${layerId} must be "all" or a list of stages`); continue }
+      for (const s of v) {
+        if (!STAGES.includes(s)) errors.push(`${tw}: layer ${layerId} stage "${s}" is not one of ${STAGES.join(", ")}`)
+        else if (!used.has(s)) errors.push(`${tw}: layer ${layerId} has no ${s} items`)
+      }
+    }
+  }
+  if (!isStr(data.default) || !ids.has(data.default)) errors.push(`${where}: default must be one of the track ids`)
 }
 
 // Stage metadata (TR-02): one entry per item stage the layer uses; the project must prove that stage.
@@ -187,6 +219,7 @@ for (const roadmap of fs.readdirSync(root, { withFileTypes: true }).filter((e) =
     .readdirSync(roadmapDir, { withFileTypes: true })
     .filter((e) => e.isDirectory() && /^layer-\d+$/.test(e.name))
   const allIds = new Map()
+  const stagesByLayer = new Map() // layer id → stages its items use (for tracks.json)
   const prereqRefs = []
   const roadmapMcqs = []
   let layersWithMcqs = 0
@@ -246,6 +279,7 @@ for (const roadmap of fs.readdirSync(root, { withFileTypes: true }).filter((e) =
       if (members.some((c) => (c.track ?? "core") !== "core")) errors.push(`${where}: pickGroup "${g}" members must all be core (optional items are not grouped on the page)`)
       if (new Set(members.map((c) => c.kind === "project")).size > 1) errors.push(`${where}: pickGroup "${g}" cannot mix projects with other items`)
     }
+    stagesByLayer.set(layer.id, new Set(courses.filter((c) => isObj(c) && STAGES.includes(c.stage)).map((c) => c.stage)))
     checkStages(layer.stages, courses, where)
     // getStageProgress (the stage bar on the layers page) counts only staged items, so a core item needs a stage.
     for (const c of courses) {
@@ -279,6 +313,7 @@ for (const roadmap of fs.readdirSync(root, { withFileTypes: true }).filter((e) =
   }
   // Across layers, so a pattern spread thinly over several layers is still caught.
   if (layersWithMcqs > 1) checkQuizBias(roadmapMcqs, `${roadmap.name} quizzes overall`)
+  checkTracks(path.join(roadmapDir, "tracks.json"), `${roadmap.name}/tracks.json`, stagesByLayer)
 }
 
 if (errors.length) {

@@ -6,7 +6,8 @@ import { eq } from "drizzle-orm"
 import { sql } from "drizzle-orm"
 import { activityDayOf, badRequest, readBody } from "@/lib/api-input"
 
-const TYPES = ["view", "notes", "code", "complete"]
+// "review" (a rated review card) counts toward the day's total only, so review days are active days.
+const TYPES = ["view", "notes", "code", "complete", "review"]
 
 export async function GET() {
   const session = await auth()

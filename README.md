@@ -63,13 +63,14 @@ ai-engineering-journey/
 ├── data/roadmaps/         # Roadmap content (JSON + markdown)
 │   └── ai-engineering/
 │       ├── meta.json
-│       └── layer-1 … layer-6/
+│       ├── tracks.json
+│       └── layer-1 … layer-7/
 └── docs/                  # Roadmap, plans and decision records
 ```
 
 ## Architecture
 
-**Frontend:** Next.js 15 with Turbopack  
+**Frontend:** Next.js 16 with Turbopack  
 **Backend:** API routes with NextAuth v5  
 **Database:** Turso (LibSQL) - cloud SQLite with local sync  
 **Authentication:** NextAuth credentials; accounts and scrypt password hashes live in the `users` table
@@ -94,6 +95,7 @@ ai-engineering-journey/
 | 4 | Fine-tuning & Training: datasets, LoRA/QLoRA, distillation, quantization, DPO | 11-14 |
 | 5 | Evaluation & Safety: golden sets, LLM-as-judge, agent eval, observability, prompt injection | 15-18 |
 | 6 | Production AI Systems: serving, caching, routing, cost and latency, interview prep | 19-22 |
+| 7 | Forward Deployed Engineering: discovery, integration, SSO, deploy at a client, capstone | 23-26 |
 
 Every layer has 3 projects (one per stage), Python challenges with automatic checks, and a quiz. Sources include AI Engineering from Scratch (MIT), official docs and DeepLearning.AI short courses.
 
@@ -101,10 +103,17 @@ Every layer has 3 projects (one per stage), Python challenges with automatic che
 
 - **Database persistence** - All progress, notes, and code saved to Turso
 - **Activity tracking** - Streak graph and daily activity heatmap
-- **Python practice** - Write and run Python in the browser (Pyodide), and check challenge solutions against their tests
+- **Python practice** - Write and run Python in the browser (Pyodide), and check challenge solutions against their tests (a full pass is saved and badged)
 - **Auto-scored checks** - Pre-check (with "skip ahead"), mid-layer check and a final check saved to your progress
 - **Hours and prerequisites** - Core and optional hours per item, stage and layer, with soft "needs first" hints
-- **Responsive UI** - Mobile-friendly with smooth animations
+- **Quest map** - `/map` shows every stage as a stop with ranks, boss projects, checkpoints and "Up next"; stops open focused study slices
+- **Tracks** - Full, Applied AI, Agentic AI, Forward Deployed and Model/inference tracks decide which stages count
+- **Command palette** - Ctrl/⌘+K jumps to any item, layer, term or note; `?` lists the shortcuts
+- **Daily loop** - Resume hero, bento dashboard, weekly goal (4 active days, forgiving), accessible heatmap with a table view
+- **Notes and proof** - My notes, generated projects with evidence to keep, and `/skills` (skills you can prove, by track)
+- **Spaced review** - `/review` quizzes you on Must-know terms and quiz questions (recall first, then reveal) and schedules each card with FSRS; a due badge on the dashboard
+- **XP and excellence** - XP from projects, quiz scores, cleared stages and learned review cards; excellence = core done, quiz 90%+ and every core project
+- **Responsive UI** - Mobile-friendly, WCAG 2.2 AA in both themes, reduced-motion aware
 - **Type-safe** - Full TypeScript with Drizzle ORM
 
 ## Getting Started

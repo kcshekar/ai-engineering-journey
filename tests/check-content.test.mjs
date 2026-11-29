@@ -13,13 +13,14 @@ const item = (id, extra = {}) => ({ id, title: id, platform: "", url: "", cost: 
 const stage = (extra = {}) => ({ stage: "beginner", kicker: "Start", rank: "Builder", color: "accent", checkpoint: "Why?", ...extra })
 
 // Writes one roadmap with one layer and returns the check's exit code and output.
-function check(layerExtra = {}, courses = [item("a", { stage: "beginner" }), item("p", { kind: "project", stage: "beginner" })]) {
+function check(layerExtra = {}, courses = [item("a", { stage: "beginner" }), item("p", { kind: "project", stage: "beginner" })], tracks) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "check-content-"))
   const layerDir = path.join(dir, "rm", "layer-1")
   fs.mkdirSync(layerDir, { recursive: true })
   const layer = { id: 1, title: "t", weeks: "1", description: "", appliesTo: [], courses, quiz: { questions: [] }, ...layerExtra }
   fs.writeFileSync(path.join(layerDir, "layer.json"), JSON.stringify(layer))
   fs.writeFileSync(path.join(layerDir, "planning.json"), JSON.stringify({ weeklyPlan: [] }))
+  if (tracks) fs.writeFileSync(path.join(dir, "rm", "tracks.json"), JSON.stringify(tracks))
   const r = spawnSync(process.execPath, [script, dir], { encoding: "utf8" })
   fs.rmSync(dir, { recursive: true, force: true })
   return { code: r.status, out: r.stdout + r.stderr }
@@ -70,4 +71,31 @@ test("items: lastChecked must be a real date and versions need one", () => {
   assert.match(r.out, /item a: lastChecked must be a date/)
   assert.match(r.out, /item b: versions need a lastChecked date/)
   assert.match(r.out, /item c: versions must map package names/)
+})
+
+test("tracks: valid file passes; unknown layer, stage, missing default and duplicates fail", () => {
+  const ok = { default: "full", tracks: [{ id: "full", label: "Full", description: "All", optional: {} }, { id: "a", label: "A", description: "d", optional: { 1: ["beginner"] } }] }
+  assert.equal(check({}, undefined, ok).code, 0)
+  const r = check({}, undefined, { default: "nope", tracks: [
+    { id: "x", label: "X", description: "d", optional: { 9: "all", 1: ["advanced", "expert"] } },
+    { id: "x", label: "X", description: "d", optional: {} },
+  ] })
+  assert.equal(r.code, 1)
+  assert.match(r.out, /track x: layer 9 does not exist/)
+  assert.match(r.out, /track x: layer 1 has no advanced items/)
+  assert.match(r.out, /stage "expert" is not one of/)
+  assert.match(r.out, /track x: listed twice/)
+  assert.match(r.out, /default must be one of the track ids/)
+})
+
+test("pickIf/skipIf: lists of strings, only on pick-group items", () => {
+  const r = check({ pickGroups: [{ id: "g", label: "Pick" }] }, [
+    item("a", { stage: "beginner", pickGroup: "g", pickIf: ["x"], skipIf: ["y"] }),
+    item("b", { stage: "beginner", pickIf: ["x"] }),
+    item("c", { stage: "beginner", pickGroup: "g", skipIf: [] }),
+  ])
+  assert.equal(r.code, 1)
+  assert.doesNotMatch(r.out, /item a:/)
+  assert.match(r.out, /item b: pickIf is only for items in a pick group/)
+  assert.match(r.out, /item c: skipIf must be a non-empty list of strings/)
 })

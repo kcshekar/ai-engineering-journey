@@ -293,6 +293,14 @@
       "duration": "1.5 hours",
       "order": 11,
       "why": "Purpose-built vector database with payload filtering and hybrid queries. The layer's build tasks use it.",
+      "pickIf": [
+        "You want filtering and hybrid search in one engine",
+        "You will follow this layer's build tasks as written"
+      ],
+      "skipIf": [
+        "You already run Postgres and want one database",
+        "You only need a throwaway local prototype"
+      ],
       "kind": "docs",
       "price": "free",
       "hours": 1.5,
@@ -317,6 +325,14 @@
       "duration": "1.5 hours",
       "order": 12,
       "why": "Vectors inside Postgres: one database for users, DMs and embeddings. Good fit if NuraKnect already runs on Postgres.",
+      "pickIf": [
+        "Your app data already lives in Postgres",
+        "You want vectors and SQL joins in one database"
+      ],
+      "skipIf": [
+        "You have no Postgres yet",
+        "You want hybrid search without building it yourself"
+      ],
       "kind": "repo",
       "price": "free",
       "hours": 1.5,
@@ -341,6 +357,14 @@
       "duration": "1.5 hours",
       "order": 13,
       "why": "Smallest setup for local prototypes: pip install and go. Good for the first PDF Q&A.",
+      "pickIf": [
+        "You want the quickest local start (pip install and go)",
+        "Your first PDF Q&A is a prototype"
+      ],
+      "skipIf": [
+        "You need a mature, horizontally scaled store that you run yourself",
+        "Your app already runs Postgres (pgvector keeps one database)"
+      ],
       "kind": "docs",
       "price": "free",
       "hours": 1.5,

@@ -1,0 +1,35 @@
+{
+  "default": "full",
+  "tracks": [
+    {
+      "id": "full",
+      "label": "Full journey",
+      "description": "Every layer and stage counts.",
+      "optional": {}
+    },
+    {
+      "id": "applied",
+      "label": "Applied AI Engineer",
+      "description": "Ship LLM features: prompts, RAG, evals and production. Agent basics only; fine-tuning and FDE are extra.",
+      "optional": { "3": ["intermediate", "advanced"], "4": "all", "7": "all" }
+    },
+    {
+      "id": "agentic",
+      "label": "Agentic AI Engineer",
+      "description": "Agents end to end: tools, memory, MCP, multi-agent, agent evals and security. Fine-tuning and FDE are extra.",
+      "optional": { "4": "all", "7": "all" }
+    },
+    {
+      "id": "fde",
+      "label": "Forward Deployed Engineer",
+      "description": "Deliver AI at a customer: discovery, integration, deploy and a capstone. Agent and eval basics; fine-tuning is extra.",
+      "optional": { "3": ["intermediate", "advanced"], "4": "all", "5": ["intermediate", "advanced"] }
+    },
+    {
+      "id": "model",
+      "label": "Model and inference specialist",
+      "description": "Fine-tuning, evaluation before tuning, and serving. Agents and FDE are extra; RAG basics only.",
+      "optional": { "2": ["intermediate", "advanced"], "3": "all", "7": "all" }
+    }
+  ]
+}

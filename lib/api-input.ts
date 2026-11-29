@@ -81,6 +81,18 @@ export const COURSE_META_FIELDS: FieldChecks = {
   hasCode: (v) => typeof v === "boolean",
   noteChars: isCount,
   codeChars: isCount,
+  // LM-03: only ever set to true; a later failed run keeps the pass.
+  challengePassed: (v) => v === true,
+}
+
+/** A review card id (lib/reviews.ts CARD_ID): "t:<layer>:<slug>" or "q:<layer>:<question id>". */
+export function cardIdOf(v: unknown): string | null {
+  return typeof v === "string" && /^(t|q):\d{1,3}:[a-z0-9-]{1,64}$/.test(v) ? v : null
+}
+
+/** An FSRS rating: 1 Again, 2 Hard, 3 Good, 4 Easy. */
+export function ratingOf(v: unknown): 1 | 2 | 3 | 4 | null {
+  return v === 1 || v === 2 || v === 3 || v === 4 ? v : null
 }
 
 /** Fields /api/course-timeline accepts. */

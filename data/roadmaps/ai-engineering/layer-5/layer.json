@@ -464,6 +464,14 @@
       "duration": "3 hours",
       "order": 8,
       "why": "Open source and self-hostable with tracing, prompt management and evals. A good fit if you want to own your data and run it next to NuraKnect.",
+      "pickIf": [
+        "You want open source you can self-host",
+        "You want traces, prompts and evals in one place you own"
+      ],
+      "skipIf": [
+        "You want zero setup: a proxy is quicker",
+        "You want the LangChain team's own tool, with the deepest LangGraph integration"
+      ],
       "kind": "docs",
       "price": "freemium",
       "hours": 3,
@@ -490,6 +498,14 @@
       "duration": "3 hours",
       "order": 9,
       "why": "Hosted tracing, datasets and eval runs with deep LangChain and LangGraph integration. Pick it if your stack already uses those libraries.",
+      "pickIf": [
+        "You use LangChain or LangGraph",
+        "You want hosted datasets and eval runs"
+      ],
+      "skipIf": [
+        "You need open source you can self-host for free",
+        "You want the lightest possible setup"
+      ],
       "kind": "docs",
       "price": "freemium",
       "hours": 3,
@@ -515,6 +531,14 @@
       "duration": "3 hours",
       "order": 10,
       "why": "A proxy-style gateway: change the base URL and get request logs, cost and latency with almost no code. The lowest-effort start for a side project.",
+      "pickIf": [
+        "You want logs, cost and latency by changing one base URL",
+        "This is a side project and you want results today"
+      ],
+      "skipIf": [
+        "You want span-level agent traces as the main feature",
+        "You want a full eval platform at the centre of your workflow"
+      ],
       "kind": "docs",
       "price": "freemium",
       "hours": 3,

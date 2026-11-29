@@ -20,6 +20,7 @@ export async function GET() {
       hasCode: row.hasCode ?? false,
       codeChars: row.codeChars ?? 0,
       codeRuns: row.codeRuns ?? 0,
+      challengePassed: row.challengePassed ?? false,
     }
   }
   return NextResponse.json(map)

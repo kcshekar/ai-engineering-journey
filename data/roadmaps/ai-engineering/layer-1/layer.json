@@ -347,6 +347,14 @@
       "duration": "2 hours",
       "order": 13,
       "why": "The closed-model path: a hosted API, no GPU, best raw capability, pay per token. Read it if you want to ship NuraKnect fastest.",
+      "pickIf": [
+        "You want the strongest model with no GPU or setup",
+        "Paying per token and sending data to a hosted API is fine"
+      ],
+      "skipIf": [
+        "Client data must stay on machines you control",
+        "You want to see how a model runs underneath"
+      ],
       "kind": "docs",
       "price": "free",
       "hours": 2,
@@ -371,6 +379,14 @@
       "duration": "2 hours",
       "order": 14,
       "why": "The open-model path: download weights, run them yourself, control cost and data. Read it if privacy or per-token cost for NuraKnect worries you.",
+      "pickIf": [
+        "Privacy or per-token cost matters more than top quality",
+        "You want to run and inspect models yourself"
+      ],
+      "skipIf": [
+        "You have no GPU and want results today",
+        "You need the strongest model for hard reasoning"
+      ],
       "kind": "course",
       "price": "free",
       "hours": 2,

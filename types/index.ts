@@ -41,6 +41,9 @@ export interface Course {
   stage?: Stage
   pickGroup?: string
   prereqs?: string[]
+  // UX-18: for pick-group items, when this option is the right one and when it isn't.
+  pickIf?: string[]
+  skipIf?: string[]
   skills?: string[]
   // For kind "project": the evidence to keep when it is done.
   keep?: string[]
@@ -186,6 +189,8 @@ export interface CourseMetaEntry {
   hasCode: boolean
   codeChars: number
   codeRuns: number
+  /** LM-03: every check of the item's challenge passed at least once. */
+  challengePassed?: boolean
 }
 
 export interface RoadmapData {

@@ -19,11 +19,13 @@ Personal AI-engineering learning tracker: a Next.js 16 app that reads roadmaps f
 | Prod | Vercel (per memory notes; unverified) | n/a | n/a | the user deploys |
 
 ## Layout
-- `app/(app)/`: dashboard, layers, notes, projects pages. `app/(auth)/login`.
-- `app/api/*`: route handlers (activity, code, course-meta, course-metas, course-timeline, layer-progress, notes, auth). Every route checks its input with `lib/api-input.ts` and answers 400 on bad input; `course-meta` and `layer-progress` accept only their known fields.
+- `app/(app)/`: dashboard, map (quest map), layers, notes, projects, skills, review (spaced review) pages. `app/(auth)/login`.
+- `app/api/*`: route handlers (activity, code, course-meta, course-metas, course-timeline, layer-progress, notes, reviews, auth). Every route checks its input with `lib/api-input.ts` and answers 400 on bad input; `course-meta` and `layer-progress` accept only their known fields.
 - `lib/db/`: Drizzle schema and client (Turso/libsql). `lib/auth.ts`: NextAuth v5 credentials.
-- `data/roadmaps/<id>/`: roadmap content (`meta.json`, `layer-N/layer.json`, `planning.json`, notes).
-- `components/`: client components.
+- `data/roadmaps/<id>/`: roadmap content (`meta.json`, `tracks.json`, `layer-N/layer.json`, `planning.json`, notes). The chosen track is a `track` cookie, not a DB value.
+- `lib/`: pure logic, tested by `tests/*.test.mjs` (`loader`, `quest`, `slices`, `tracks`, `mechanics`, `skills`, `search-index`, `reviews`). `lib/reviews.ts` builds review cards from the roadmap JSON and schedules them with `ts-fsrs` (FSRS); the `reviews` table holds one schedule per card. Lib modules import each other with explicit `.ts` paths (`tsconfig` `allowImportingTsExtensions`), because Node's test runner loads them without a bundler.
+- `components/`: client components; `components/ui/` is the shared kit (Drawer, Modal, Tabs, Toast, ProgressRing, …).
+- Track choice: a `track` cookie (one year, SameSite=Lax), read on the server by `lib/track-server.ts` (which loads this roadmap's `tracks.json`). "Hide done" on the layer page lives in localStorage.
 
 ## Rules for this repo
 - Env vars: `DATABASE_URL`, `DATABASE_AUTH_TOKEN` and `AUTH_SECRET` live in `.env` on this machine (gitignored; names only in `.env.example`). Never read or print env files, and never grep a folder that contains them. Scripts load them with `@next/env`, the same way Next.js does.

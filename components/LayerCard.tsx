@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback, useRef } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import {
   Check, ExternalLink, Clock, Monitor, BookOpen, FileText, Play, Pencil, X, AlertTriangle, AlertCircle, Lightbulb,
-  Hammer, Star, ChevronDown, Compass, Trophy, Target, Layers as LayersIcon,
+  Hammer, Star, ChevronDown, Compass, Trophy, Target, Layers as LayersIcon, BadgeCheck,
 } from "lucide-react"
 import ProgressBar from "./ProgressBar"
 import KindIcon from "./ui/KindIcon"
@@ -12,9 +12,15 @@ import StageChip from "./ui/StageChip"
 import { fadeUp, staggerList } from "@/lib/motion"
 import CoursePanel from "./CoursePanel"
 import PrereqChips, { type PrereqLink } from "./PrereqChips"
+import PickSkip from "./PickSkip"
+import ItemFilters, { NO_FILTERS, filtersActive, matchesFilters, type Filters } from "./ItemFilters"
 import { useRouter } from "next/navigation"
+import { useLocalToday } from "./useLocalToday"
+import { slicePosition } from "@/lib/slices"
 import { api } from "@/lib/api-client"
-import { getLayerDeadline, getDeadlineStatus, getCourseTimeline, getCourseWeekNum, countDoneUnits, getRequiredCount, getLayerHours, isLayerWorkDone, isHiddenWhenDone } from "@/lib/loader"
+import { getLayerDeadline, getDeadlineStatus, getCourseTimeline, getCourseWeekNum, countDoneUnits, getRequiredCount, getLayerHours, isLayerWorkDone, isHiddenWhenDone, formatDay } from "@/lib/loader"
+import { layerExcellence } from "@/lib/mechanics"
+import { termAnchor } from "@/lib/search-index"
 import type { Layer, RoadmapProgress, LayerProgressEntry, CourseMetaEntry, Course, Stage, ItemRef } from "@/types"
 
 
@@ -124,7 +130,7 @@ function MustKnowCard({ layer }: { layer: Layer }) {
       </div>
       <ul className="must-know-grid">
         {terms.map((t) => (
-          <li key={t.term} className="must-know-term">
+          <li key={t.term} id={termAnchor(layer.id, t.term)} className="must-know-term">
             <span className="must-know-name">{t.term}</span>
             <p>{t.oneLiner}</p>
             {t.misconception && (
@@ -147,12 +153,6 @@ const STAGES: { id: Stage; label: string }[] = [
 ]
 const PRICE_LABEL = { free: "Free", freemium: "Freemium", paid: "Paid" } as const
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-/** "2026-11-12" → "12 Nov 2026" (fixed text, same on server and browser). */
-function fmtDay(key: string) {
-  const [y, m, d] = key.split("-").map(Number)
-  return `${d} ${MONTHS[m - 1]} ${y}`
-}
 /** appliesTo ids are project slugs: "nuraknect" → "NuraKnect", "work-platform" → "Work platform". */
 const APPLIES_LABEL: Record<string, string> = { nuraknect: "NuraKnect" }
 function appliesLabel(id: string) {
@@ -175,9 +175,13 @@ interface ItemCardProps {
   onOpen: (course: Course) => void
   onSaveTimeline: (courseId: string, patch: Record<string, string | null>) => void
   compact?: boolean
+  /** Highlighted as part of the focus slice while "Show all" is on. */
+  inFocus?: boolean
+  /** Filter the layer by this skill (UX-11). */
+  onSkill?: (skill: string) => void
 }
 
-function ItemCard({ course, layer, layerProgress, meta, prereqsOf, onPickPrereq, onToggle, onOpen, onSaveTimeline, compact }: ItemCardProps) {
+function ItemCard({ course, layer, layerProgress, meta, prereqsOf, onPickPrereq, onToggle, onOpen, onSaveTimeline, compact, inFocus, onSkill }: ItemCardProps) {
   const doneIds = layerProgress?.coursesCompleted ?? []
   const done  = doneIds.includes(course.id)
   const level = done ? 5 : engagementLevel(meta)
@@ -188,7 +192,7 @@ function ItemCard({ course, layer, layerProgress, meta, prereqsOf, onPickPrereq,
 
   return (
     <motion.div
-      className={`course-card ${done ? "completed" : ""} ${level > 0 && !done ? `engaged-${level}` : ""} ${optional ? "is-optional" : ""} ${compact ? "is-compact" : ""}`}
+      className={`course-card ${done ? "completed" : ""} ${level > 0 && !done ? `engaged-${level}` : ""} ${optional ? "is-optional" : ""} ${compact ? "is-compact" : ""} ${inFocus ? "in-focus" : ""}`}
       style={borderColor ? { borderLeftColor: borderColor, borderLeftWidth: 3 } : undefined}
       variants={fadeUp}
     >
@@ -227,13 +231,18 @@ function ItemCard({ course, layer, layerProgress, meta, prereqsOf, onPickPrereq,
           {!done && level > 0 && <span className={`engage-badge engage-level-${level}`}>{LEVEL_LABEL[level]}</span>}
           {meta?.hasNotes && <span className="engage-badge engage-detail"><FileText size={10} /> Notes</span>}
           {meta?.codeRuns && meta.codeRuns > 0 && <span className="engage-badge engage-detail"><Play size={10} /> {meta.codeRuns} run{meta.codeRuns !== 1 ? "s" : ""}</span>}
+          {meta?.challengePassed && <span className="engage-badge engage-passed"><BadgeCheck size={10} aria-hidden="true" /> Challenge passed</span>}
         </div>
         {!compact && <div className="course-why">{course.why}</div>}
+        <PickSkip course={course} />
         {missing.length > 0 && !done && (
           <PrereqChips items={missing} layerId={layer.id} onPick={onPickPrereq} />
         )}
         {course.skills && course.skills.length > 0 && !compact && (
-          <div className="skill-tags">{course.skills.map((s) => <span key={s} className="skill-tag">{s}</span>)}</div>
+          <div className="skill-tags">{course.skills.map((s) => (
+            <button key={s} type="button" className="skill-tag skill-tag-btn" onClick={(e) => { e.stopPropagation(); onSkill?.(s) }}
+              aria-label={`Show items that teach ${s}`}>{s}</button>
+          ))}</div>
         )}
         {course.kind === "project" && course.keep && course.keep.length > 0 && (
           <div className="project-keep">
@@ -294,13 +303,22 @@ interface Props {
   itemIndex?: ItemRef[]
   /** The item whose drawer is open (owned by LayerDetailClient, so other sections can open items). */
   openItemId: string | null
-  onOpenItem: (id: string | null) => void
+  onOpenItem: (id: string | null, tab?: string) => void
   /** Hide ticked items and finished pick groups (UX-05, set in the sub-nav). */
   hideDone?: boolean
+  /** The drawer tab for the deep-linked item. */
+  initialTab?: { id: string; tab: string }
+  /** UX-13 focus slice ids (in order); with focusOnly, only these items show. */
+  focusIds?: string[]
+  focusOnly?: boolean
+  /** TR-01: stages the chosen track makes optional, with the track's name. */
+  trackOptional?: { label: string; stages: Stage[] }
 }
 
-export default function LayerCard({ layer, progress, onToggleCourse, onActivity, onSaveDates, onSaveCourseTimeline, itemIndex, openItemId, onOpenItem, hideDone = false }: Props) {
+export default function LayerCard({ layer, progress, onToggleCourse, onActivity, onSaveDates, onSaveCourseTimeline, itemIndex, openItemId, onOpenItem, hideDone = false, initialTab, focusIds, focusOnly = false, trackOptional }: Props) {
+  const focusSet = focusIds?.length ? new Set(focusIds) : null
   const router = useRouter()
+  const today = useLocalToday() // FX-14: days left use your local day, after hydration
   const openCourse = layer.courses.find((c) => c.id === openItemId) ?? null
   const [courseMetas, setCourseMetas]     = useState<Record<string, CourseMetaEntry>>({})
   const [editingStart, setEditingStart]   = useState(false)
@@ -315,7 +333,7 @@ export default function LayerCard({ layer, progress, onToggleCourse, onActivity,
   const layerDone = !!layerProgress?.completed || isLayerWorkDone(layer, layerProgress?.coursesCompleted ?? [])
   const { daysRemaining, status: deadlineStatus } = layerDone
     ? { daysRemaining: null, status: "none" as const }
-    : getDeadlineStatus(deadline)
+    : today ? getDeadlineStatus(deadline, today) : { daysRemaining: null, status: "none" as const }
   const refById = new Map((itemIndex ?? layer.courses.map((c) => ({ id: c.id, title: c.title, layerId: layer.id }))).map((r) => [r.id, r]))
   const doneEverywhere = new Set(Object.values(progress.layerProgress).flatMap((lp) => (lp as LayerProgressEntry).coursesCompleted ?? []))
   const prereqsOf = (course: Course): PrereqLink[] =>
@@ -338,9 +356,10 @@ export default function LayerCard({ layer, progress, onToggleCourse, onActivity,
   // (applyItemToggle) or when you set a start date yourself.
   // Items ticked while "Hide done" is on; the set belongs to that toggle state and empties when it changes.
   const [kept, setKept] = useState<{ hide: boolean; ids: Set<string> }>({ hide: hideDone, ids: new Set() })
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS)
   const keptIds = kept.hide === hideDone ? kept.ids : new Set<string>()
   const toggleKeep = (layerId: number, courseId: string) => {
-    if (hideDone) setKept((k) => ({ hide: hideDone, ids: new Set(k.hide === hideDone ? k.ids : []).add(courseId) }))
+    if (hideDone || filters.notDone) setKept((k) => ({ hide: hideDone, ids: new Set(k.hide === hideDone ? k.ids : []).add(courseId) }))
     onToggleCourse(layerId, courseId)
   }
   const openCoursePanel = useCallback((course: Course) => onOpenItem(course.id), [onOpenItem])
@@ -355,10 +374,21 @@ export default function LayerCard({ layer, progress, onToggleCourse, onActivity,
             <p>{layer.description}</p>
             <HoursChip layer={layer} />
             {/* UX-08: fields the data had but the page never showed. */}
-            {(layer.appliesTo.length > 0 || layerProgress?.completedDate) && (
+            {(() => {
+            const ex = layerExcellence(layer, progress.layerProgress)
+            return (
+              <ul className="excellence" aria-label="Completion and excellence">
+                <li className={`excellence-step ${ex.completed ? "ok" : ""}`}>{ex.completed ? <Check size={13} aria-hidden="true" /> : null} Core done<span className="sr-only">: {ex.completed ? "met" : "not yet"}</span></li>
+                <li className={`excellence-step ${ex.quizOk ? "ok" : ""}`}>{ex.quizOk ? <Check size={13} aria-hidden="true" /> : null} Quiz 90%+{ex.quizScore != null ? ` (last: ${ex.quizScore}%)` : ""}<span className="sr-only">: {ex.quizOk ? "met" : "not yet"}</span></li>
+                <li className={`excellence-step ${ex.proofDone ? "ok" : ""}`}>{ex.proofDone ? <Check size={13} aria-hidden="true" /> : null} Projects {ex.projects.done}/{ex.projects.total}<span className="sr-only">: {ex.proofDone ? "met" : "not yet"}</span></li>
+                {ex.excellent && <li className="excellence-step excellent"><Trophy size={13} aria-hidden="true" /> Excellent</li>}
+              </ul>
+            )
+          })()}
+          {(layer.appliesTo.length > 0 || layerProgress?.completedDate) && (
               <div className="layer-facts">
                 {layerProgress?.completedDate && (
-                  <span className="layer-completed-on"><Trophy size={13} aria-hidden="true" /> Completed on {fmtDay(layerProgress.completedDate)}</span>
+                  <span className="layer-completed-on"><Trophy size={13} aria-hidden="true" /> Completed on {formatDay(layerProgress.completedDate)}</span>
                 )}
                 {layer.appliesTo.length > 0 && (
                   <span className="good-for">
@@ -465,15 +495,25 @@ export default function LayerCard({ layer, progress, onToggleCourse, onActivity,
             onOpen={openCoursePanel}
             onSaveTimeline={(cid, patch) => onSaveCourseTimeline(layer.id, cid, patch)}
             compact={compact}
+            inFocus={!!focusSet?.has(c.id) && !focusOnly}
+            onSkill={(skill) => setFilters((f) => ({ ...f, skill }))}
           />
         )
         // Pick-one groups render as one grouped card, at the position of their first member.
         const doneIds = layerProgress?.coursesCompleted ?? []
         // "Hide done" (isHiddenWhenDone); items ticked while it is on stay until it changes, so a ticked
         // card (and the keyboard focus on it) doesn't vanish. A note says how many cards are hidden.
-        const shown = (c: Course) => !hideDone || keptIds.has(c.id) || !isHiddenWhenDone(layer, doneIds, c)
+        const inFocus = (c: Course) => !focusSet || !focusOnly || focusSet.has(c.id)
+        // "Done" for filters is the Hide-done rule (a picked group counts as done); a card ticked while
+        // a filter is on stays (keptIds), so it doesn't vanish under the cursor.
+        const passes = (c: Course) => matchesFilters(filters, c, isHiddenWhenDone(layer, doneIds, c) && !keptIds.has(c.id), !!courseMetas[c.id]?.hasNotes)
+        const shown = (c: Course) => inFocus(c) && passes(c) && (!hideDone || keptIds.has(c.id) || !isHiddenWhenDone(layer, doneIds, c))
+        // With focus-only or a filter on, a section with nothing left to show is left out.
+        const narrowing = (!!focusSet && focusOnly) || filtersActive(filters)
+        const hasFocus = (list: Course[]) => !narrowing || list.some((c) => inFocus(c) && passes(c))
+        const matching = layer.courses.filter((c) => inFocus(c) && passes(c)).length
         const hiddenNote = (items: Course[]) => {
-          const n = items.filter((c) => !shown(c)).length
+          const n = items.filter((c) => inFocus(c) && passes(c) && !shown(c)).length
           return n > 0 ? <p className="hidden-done-note">{n} item{n !== 1 ? "s" : ""} hidden (done)</p> : null
         }
         const renderList = (all: Course[]) => {
@@ -487,6 +527,7 @@ export default function LayerCard({ layer, progress, onToggleCourse, onActivity,
             if (seen.has(c.pickGroup)) continue
             seen.add(c.pickGroup)
             const members = core.filter((m) => m.pickGroup === c.pickGroup)
+            const groupSize = layer.courses.filter((m) => m.pickGroup === c.pickGroup).length
             const label = layer.pickGroups?.find((g) => g.id === c.pickGroup)?.label ?? "Pick one"
             const picked = members.some((m) => doneIds.includes(m.id))
             out.push(
@@ -494,7 +535,7 @@ export default function LayerCard({ layer, progress, onToggleCourse, onActivity,
                 <div className="pick-group-head">
                   <LayersIcon size={15} />
                   <span className="pick-group-label">{label}</span>
-                  <span className="pick-group-note">{picked ? "Done: one is enough" : `Finish any 1 of ${members.length}`}</span>
+                  <span className="pick-group-note">{picked ? "Done: one is enough" : `Finish any 1 of ${groupSize}`}</span>
                 </div>
                 <div className="pick-group-items">{members.map((m) => renderCard(m, true))}</div>
               </motion.div>
@@ -505,7 +546,7 @@ export default function LayerCard({ layer, progress, onToggleCourse, onActivity,
               {hiddenNote(all)}
               {out.length > 0 && <motion.div className="courses-grid" variants={staggerList(out.length)} initial="hidden" animate="show">{out}</motion.div>}
               {optional.length > 0 && (
-                <details className="optional-extras">
+                <details className="optional-extras" open={narrowing || undefined}>
                   <summary><ChevronDown size={14} /> Optional extras ({optional.length})</summary>
                   <motion.div className="courses-grid" variants={staggerList(optional.length)} initial="hidden" animate="show">
                     {optional.map((c) => renderCard(c))}
@@ -521,24 +562,44 @@ export default function LayerCard({ layer, progress, onToggleCourse, onActivity,
         const hasStages = learning.some((c) => c.stage)
         return (
           <div id="items" className="layer-items">
+            <ItemFilters courses={layer.courses} value={filters} onChange={setFilters} matching={matching} />
+            {narrowing && matching === 0 && <p className="hidden-done-note">No items match. Clear a filter to see more.</p>}
             {hasStages ? (
               <>
                 {STAGES.map(({ id, label }) => {
                   const items = learning.filter((c) => c.stage === id)
-                  if (!items.length) return null
+                  if (!items.length || !hasFocus(items)) return null
                   const h = items.filter((c) => c.track !== "optional").reduce((n, c) => n + (c.hours ?? 0), 0)
                   return (
                     <section key={id} id={`stage-${layer.id}-${id}`} className={`stage-section stage-${id}`}>
                       <div className="stage-head">
                         <StageChip tone={id}>{label}</StageChip>
+                        {trackOptional?.stages.includes(id) && <StageChip>Optional in {trackOptional.label}</StageChip>}
                         {h > 0 && <span className="stage-hours">~{fmtHours(h)}</span>}
                       </div>
                       {layer.stageGoals?.[id] && <p className="stage-goal">{layer.stageGoals[id]}</p>}
+                      {(() => {
+                        // LM-05: the stage's checkpoint, answered in the stage project's notes.
+                        const meta = layer.stages?.find((s) => s.stage === id)
+                        if (!meta?.checkpoint) return null
+                        const proj = meta.project ? layer.courses.find((c) => c.id === meta.project) : undefined
+                        return (
+                          <div className="stage-checkpoint">
+                            <span className="stage-checkpoint-label"><Target size={13} aria-hidden="true" /> Checkpoint · clear it to earn {meta.rank}</span>
+                            <p>{meta.checkpoint}</p>
+                            {proj && (
+                              <button type="button" className="stage-checkpoint-btn" onClick={() => onOpenItem(proj.id, "notes")}>
+                                Answer it in the notes of &ldquo;{proj.title}&rdquo;
+                              </button>
+                            )}
+                          </div>
+                        )
+                      })()}
                       {renderList(items)}
                     </section>
                   )
                 })}
-                {learning.some((c) => !c.stage) && (
+                {learning.some((c) => !c.stage) && hasFocus(learning.filter((c) => !c.stage)) && (
                   <section className="stage-section">
                     <div className="stage-head"><StageChip>More</StageChip></div>
                     {renderList(learning.filter((c) => !c.stage))}
@@ -548,7 +609,7 @@ export default function LayerCard({ layer, progress, onToggleCourse, onActivity,
             ) : (
               renderList(learning)
             )}
-            {projects.length > 0 && (
+            {projects.length > 0 && hasFocus(projects) && (
               <section className="stage-section projects-section" aria-label="Projects">
                 <div className="stage-head">
                   <StageChip tone="project"><Hammer size={12} aria-hidden="true" /> Projects</StageChip>
@@ -579,9 +640,13 @@ export default function LayerCard({ layer, progress, onToggleCourse, onActivity,
             onToggle={toggleKeep}
             onClose={closeCoursePanel}
             prereqs={prereqsOf(openCourse)}
+            initialTab={initialTab?.id === openCourse.id ? initialTab.tab : undefined}
+            slicePos={focusIds ? slicePosition(focusIds, openCourse.id) : null}
+            onStep={onOpenItem}
             onPickPrereq={pickPrereq}
             onActivity={onActivity}
             onMetaChange={refreshMetas}
+            challengePassed={!!courseMetas[openCourse.id]?.challengePassed}
           />
         )}
       </AnimatePresence>

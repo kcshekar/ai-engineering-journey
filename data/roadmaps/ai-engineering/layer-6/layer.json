@@ -641,6 +641,14 @@
       "duration": "3 hours",
       "order": 14,
       "why": "The most widely used open-source serving engine, with an OpenAI-compatible server. Choose it if you have (or can rent) a GPU and want to see continuous batching and the KV cache at work.",
+      "pickIf": [
+        "You have, or can rent, a GPU",
+        "You want production-grade throughput and batching"
+      ],
+      "skipIf": [
+        "You only have a laptop CPU",
+        "You want something running in minutes"
+      ],
       "kind": "docs",
       "price": "free",
       "hours": 3,
@@ -666,6 +674,14 @@
       "duration": "3 hours",
       "order": 15,
       "why": "The easiest way to run an open model on a laptop, with a simple local HTTP API. Choose it if you have no GPU or want results in an hour.",
+      "pickIf": [
+        "You have no GPU or want results in an hour",
+        "You want a simple local API for testing"
+      ],
+      "skipIf": [
+        "You need high throughput for many users",
+        "You want to tune the serving engine itself"
+      ],
       "kind": "docs",
       "price": "free",
       "hours": 3,
@@ -691,6 +707,14 @@
       "duration": "3 hours",
       "order": 16,
       "why": "The C/C++ engine behind many local runtimes, with an OpenAI-compatible server and GGUF quantized models. Choose it if you want to see what Ollama hides.",
+      "pickIf": [
+        "You want to learn the engine Ollama grew out of",
+        "You run quantized GGUF models on modest hardware"
+      ],
+      "skipIf": [
+        "You want the easiest install",
+        "You have a GPU and need peak throughput"
+      ],
       "kind": "repo",
       "price": "free",
       "hours": 3,

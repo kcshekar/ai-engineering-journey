@@ -4,7 +4,7 @@ title: UX redesign and 2026 curriculum upgrade
 status: active
 size: M
 updated: 2026-11-29
-covers: [docs/research/, docs/decisions/0002-curriculum-structure-and-tracks.md, app/, components/, lib/, types/index.ts, data/roadmaps/ai-engineering/, scripts/check-content.mjs, app/globals.css]
+covers: [docs/research/, docs/decisions/0002-curriculum-structure-and-tracks.md, app/, components/, lib/, types/index.ts, data/roadmaps/ai-engineering/, scripts/check-content.mjs, app/globals.css, tests/, tsconfig.json, AGENTS.md, README.md]
 ---
 
 # UX redesign and 2026 curriculum upgrade
@@ -30,6 +30,7 @@ Every change has an ID in `docs/research/tracker.md`. Phases list IDs, not repea
 | R9 | "during the process anything adapting makes it advantage, then plan it and update" | standing rule: tracker row first, then phase |
 | R10 | "process the above request in separate branch with commit message without adding a claude tag" | all (research on `feat/ux-course-research`, merged 2026-11-25; P1 on `feat/ux-course-upgrade`, merged as PR #1 `a43a350`; P2 on `feat/ux-course-p2`; P3 on `feat/ux-course-p3`; P4 on `feat/ux-course-p4`) |
 | R13 | "once you verify with them and it all looks good, shall we proceed with the our initial plan?" (2026-11-25: plan approved after re-checking it against the Next 16, API-input and lint commits) | P1 onward |
+| R14 | "Proceed with all the phases and steps at once, after you are done with development let me know the status" (2026-11-29) | P4 T4–P8 |
 | R11 | "Once everything is done with all things we planned then we merge it main branch" | P8 |
 | R12 | "auto commit and push changes to sub branch not main branch, when planned things are done" | all (commit and push at each green phase) |
 
@@ -116,42 +117,44 @@ Every change has an ID in `docs/research/tracker.md`. Phases list IDs, not repea
 - [x] T1 UX-01 resume hero and deep link; UX-02 bento dashboard; UX-17 stats strip. Done 2026-11-29 on `feat/ux-course-p4` (stacked on P3): `getResumeItem` (the item you opened last, from `course_meta.lastEngaged`, now a full timestamp, within 14 days and still open; else the first open core unit of the current layer; tested) drives a resume hero whose button opens `/layers/N?item=id`; the layer page opens that drawer and the drawer keeps `?item=` in the URL (`replaceState`). Bento grid (12/6/1 columns): hero, overall ring, 5-tile stats strip (layers, items, hours, projects, streak), week plan, 7 layer rings, heatmap, build and Python cards. The stats strip sits at the top of the dashboard, not in the global header, so other pages make no extra queries. Review-due waits for P6 (`reviews` table). No schema change. Reviewer (Opus): 0 high, 3 medium, 7 low; fixed all but two: a deep-linked open still counts as a view (kept), and drawer focus on load goes to T2. Screens checked on a temporary preview route with fixture progress, dark and light, 1280/820/390 px (deleted).
 - [x] T2 UX-04 accessible drawer; UX-06 "About this item"; UX-07 prereq chips; UX-08 hidden fields; DS-06 Drawer and Tabs (CoursePanel tabs need `role=tab` and `aria-selected`) and Toast (save failures, 5 s undo). Done 2026-11-29: `components/ui/` Drawer (dialog, focus in on open including deep links, Tab trap, Escape outside the editor, focus back to the opener, counted scroll lock), Tabs (APG tabs, arrows/Home/End) and Toast (one live region; ticks show "Done: X" with Undo for 5 s, paused on hover or focus; save failures are a `role=alert` toast that stays, replacing the banner). The drawer opens on a new About tab: why, kind, stage, track, time, cost, link-checked date, pinned versions, skills, prereq chips and evidence to keep. Prereq chips (also on item cards) show done or not done in text and icon and open the item: same layer in the drawer (saving first), other layers on their page. The open item now lives in `LayerDetailClient`, so the Weekly Plan lists each week's items and opens them. The layer header shows "Completed on" (layer `completedDate`; items have no stored completion date) and "Good for" chips from `appliesTo`. The layer page now sends a lean item index instead of every item of every layer. Undo restores the layer's start and completion fields too (`makeToggleUndo`, tested); no undo toast while the drawer is open (its button shows the state, and the toast is outside the modal). Reviewer (Opus): 0 high, 5 medium, 7 low; fixed all but L4 (undo racing a failed save, which already existed for double clicks; parked) and the card itself is not dimmed for open prereqs (the chips carry that state). Checked in Chrome over CDP on a temporary preview route, both themes (deleted).
 - [x] T3 UX-05 layer sub-nav and next-item button. Done 2026-11-29: a sticky sub-nav under the header (Overview, Items, Plan, Quiz, highlighting the section you are in) with "Next: <item>" (`getNextOpenItem`, tested; "Take the quiz" when the core is done) and a "Hide done" toggle remembered per browser (opt-in, so a ticked item never vanishes under the cursor). The layer's goals ("By the end of this layer you can…") moved from the bottom into the overview. One row on phones. Also fixed: smooth scrolling now respects reduced motion, and a phone-width overflow from T2's week item lists. Reviewer (Opus): 0 high, 2 medium, 6 low, all fixed: the page's scroll padding follows the bar's real height, so jumps and focused elements never sit under it (WCAG 2.4.11, checked at 1280/800/390 px); an item ticked while "Hide done" is on stays until the toggle changes, so keyboard focus isn't lost; the hide rule is `isHiddenWhenDone` (tested). Checked in Chrome over CDP on a temporary preview route, desktop and phone, both themes (deleted).
-- [ ] T4 UX-03 "My notes" page; UX-09 and FX-11 generated projects page
+- [x] T4 UX-03 "My notes" page; UX-09 and FX-11 generated projects page. Done 2026-11-29: `/notes` opens on "My notes", your drawer notes from the DB grouped by layer, with plain-text previews (`noteSnippet`, tested; code identifiers kept), full-text search with a live count, and links that open the item on its Notes tab (`&tab=notes`, first open only). Notes for items no longer in the roadmap show under "Unlinked notes". The repo notes are the second tab. `/projects` is generated (`getProjectsByLayer`, tested): every project item by layer with stage, hours, built or not, evidence to keep and the layer's portfolio proof. The hardcoded cards and the dead NuraKnect link are gone. Reviewer (Opus): 0 high, 2 medium, 5 low; fixed all but one (repeated progress mapping, parked).
 - Exit: `npm run verify` green · manual: from login, reach the next unticked item in 1 click · notes typed in the drawer appear on My notes · screenshots.
+  - 2026-11-29 exit run: verify green (50 tests, lint 0 warnings) · one click: the dashboard hero links to `/layers/N?item=id`, which opens that drawer (T1) · My notes reads the same `notes` rows the drawer saves (`/api/notes`), so a saved note shows on the next load; this needs your login to see end to end · screenshots of every P4 screen in both themes and at phone width (preview routes, deleted). **Yours:** log in, type a note in a drawer, save, and open Notes.
 - Rollback: revert the commits.
 
 ### P5: Map, navigation and tracks UI (M; own plan file `docs/plans/quest-map.md` at start)
 - Entry: P2 and P4 done.
-- [ ] T1 UX-12 vertical quest map from stage metadata, with rank, XP ring and "Up next"
-- [ ] T2 UX-13 focus mode, UX-15 slices, UX-14 return-to-stop
-- [ ] T3 UX-10 hand-built command palette and shortcut sheet; UX-11 filters
-- [ ] T4 TR-01 track picker (Applied, Agentic, FDE) driving required vs optional and overall %
-- [ ] T5 UX-18 "pick this if / skip if" cards
+- [x] T1 UX-12 vertical quest map from stage metadata, with rank, XP ring and "Up next" (see `docs/plans/quest-map.md`)
+- [x] T2 UX-13 focus mode, UX-15 slices, UX-14 return-to-stop
+- [x] T3 UX-10 hand-built command palette and shortcut sheet; UX-11 filters
+- [x] T4 TR-01 track picker (Applied, Agentic, FDE) driving required vs optional and overall %
+- [x] T5 UX-18 "pick this if / skip if" cards
 - Exit: `npm run verify` green · keyboard-only walkthrough of map → item → palette · a11y review · screenshots.
-- Rollback: revert the commits; track choice is in JSON or localStorage, with no DB change.
+- Exit: recorded in `docs/plans/quest-map.md` (2026-11-29 exit run).
+- Rollback: revert the commits; the track choice is a `track` cookie (tracks themselves are JSON), with no DB change.
 
 ### P6: Learning mechanics (M; own plan file `docs/plans/review-queue.md` at start)
 - Entry: P4 done; you approve `ts-fsrs` and the `reviews` table.
-- [ ] T1 `reviews` table in `lib/db/schema.ts` → `npm run migrate` on dev → check query
-- [ ] T2 LM-01 and LM-02 review queue page and a due badge on the dashboard
-- [ ] T3 LM-03 hint ladder, test result list and saved pass state
-- [ ] T4 LM-04 streak forgiveness and accessible heatmap; UX-16 weekly review card; DS-06 Tooltip for heatmap cells (keyboard and touch, replacing `title`)
-- [ ] T5 LM-06 completion vs excellence; LM-07 ranks and XP tied to retrieval and projects
+- [x] T1 `reviews` table in `lib/db/schema.ts` → `npm run migrate` on dev → check query (gates approved 2026-11-29; done, see `docs/plans/review-queue.md`)
+- [x] T2 LM-01 and LM-02 review queue page and a due badge on the dashboard (done 2026-11-29: `/review`, `POST /api/reviews`, FSRS via `ts-fsrs`)
+- [x] T3 LM-03 hint ladder, test result list and saved pass state (done 2026-11-29: `course_meta.challenge_passed`, a "Passed" pill and a row badge)
+- [x] T4 LM-04 streak forgiveness and accessible heatmap; UX-16 weekly review card; DS-06 Tooltip for heatmap cells (keyboard and touch, replacing `title`)
+- [x] T5 LM-06 completion vs excellence; LM-07 ranks and XP tied to retrieval and projects (retrieval XP joins with the queue)
 - Exit: `npm run verify` green · tests for scheduling and XP rules · migration check query output · manual review session.
 - Rollback: revert the commits and drop the `reviews` table (`DROP TABLE reviews;` on dev, after you confirm).
 
 ### P7: Job-skill matrix and FDE extras (S)
 - Entry: P2 and P5 done.
-- [ ] T1 TR-03 skill matrix and a "skills I can prove" view from `skills` and `keep`
-- [ ] T2 Re-read the tracker; turn every parked row into keep or drop, with a reason
+- [x] T1 TR-03 skill matrix and a "skills I can prove" view from `skills` and `keep` (done 2026-11-29: `/skills`, `buildSkillMatrix` tested; rows are the 92 skills that projects prove, with status, the tracks that need them, and your evidence)
+- [x] T2 Re-read the tracker; turn every parked row into keep or drop, with a reason (done 2026-11-29: no `todo` or `parked` rows left; 4 kept for Later with reasons, TR-04 dropped; FX-14, left over from P4, fixed and tested)
 - Exit: `npm run verify` green · tracker has no `todo` rows for P1–P7.
 - Rollback: revert the commits.
 
 ### P8: Review and merge
 - Entry: P1–P7 exits met.
-- [ ] T1 `code-review` and `reviewer` against R1–R12; fix the findings
+- [~] T1 `code-review` and `reviewer` against R1–R14; fix the findings (2026-11-29: the requirements reviewer ran and its doc fixes are applied; the `code-review` pass stopped at the account spend limit, so rerun it)
 - [ ] T2 Update README, AGENTS.md, roadmap `## Now`; delete this plan (git keeps it)
-- [ ] T3 You approve → merge `feat/ux-course-research` into main (you merge, or I merge on your explicit go)
+- [ ] T3 You approve → merge the stack `feat/ux-course-p2` → `-p3` → `-p4` into main, in order (you merge, or I merge on your explicit go). P6 closed 2026-11-29 (gates approved and built).
 - Exit: `npm run verify` green on main · `npm run build` passes.
 - Rollback: revert the merge commit.
 
@@ -159,7 +162,9 @@ Every change has an ID in `docs/research/tracker.md`. Phases list IDs, not repea
 
 - LM-08 hint-first AI tutor panel: needs a provider and API-key decision (a separate plan).
 - P4 T2 review L4: an Undo pressed while the first save is still running can leave client and server apart if that first save fails (same race as a fast double click). Fix with a per-layer save queue that drops superseded writes.
+- Five pages and routes repeat the DB-row-to-`LayerProgressEntry` mapping; move them onto `lib/progress-data.ts` `getLayerProgressMap` (P4 T4 review L5).
 - LM-09 MCP server over notes and progress (already in roadmap "Later").
-- TR-04 Build/Deploy/Solve pillar view; UX-19 cross-tab sync; TR-05 topic tree.
+- UX-19 cross-tab sync: kept for Later. TR-04 pillar view: dropped (tracks and `/skills` cover it). TR-05 topic tree: a trigger only (decision 0001). See the tracker for reasons.
+- `tsconfig.json` gained `allowImportingTsExtensions` (P5): `lib/` modules import each other with `.ts` paths so Node's test runner can load them; allowed only under `noEmit`.
 - Gated content (brochures, FAQ answers, login dashboards): see `docs/research/README.md`; merge it into the tracker if you supply it.
 - Roadmap "Next" items (API 400s, lint warnings) stay in roadmap.md; P1 may fix the lint warnings it touches.

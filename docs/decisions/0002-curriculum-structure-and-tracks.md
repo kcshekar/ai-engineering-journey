@@ -41,3 +41,7 @@ Chosen: **Extend (2)**. It closes the top gaps (FDE, stale MCP, security, OTel) 
 - `npm run verify` passes, and `check-content.mjs` validates the new fields (`tracks`, stage metadata).
 - Layers 1–2 keep their completed state (see 0001 update).
 - The dashboard shows 7 layers, and the overall % counts only the layers required by the selected track.
+
+## Addendum (2026-11-29, P5 T4)
+
+As built, a track marks a whole layer (`"all"`) or individual stages of a layer as optional, not single items (`data/roadmaps/ai-engineering/tracks.json`, `lib/tracks.ts`). The research table's "basics" maps to the beginner stage. The learner's choice is a `track` cookie, read on the server, so pages render the right split without a database change. A fifth track, "Model and inference specialist", comes from the same research table.

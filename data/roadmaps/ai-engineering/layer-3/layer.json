@@ -652,6 +652,14 @@
       "duration": "3 hours",
       "order": 13,
       "why": "The same agent loop that powers Claude Code as a library, with built-in tools, permissions and MCP support. Good fit if you stay on Claude for NuraKnect. AI Engineering from Scratch phase 14 lesson 17 is the companion read.",
+      "pickIf": [
+        "You build on Claude and want the agent loop behind Claude Code",
+        "You want built-in tools, permissions and MCP"
+      ],
+      "skipIf": [
+        "You must stay model-neutral",
+        "You want to wire the loop yourself to learn it"
+      ],
       "kind": "docs",
       "price": "free",
       "hours": 3,
@@ -682,6 +690,14 @@
       "duration": "3 hours",
       "order": 14,
       "why": "A small set of primitives: agents, handoffs, guardrails and tracing. Lightest to learn, and handoffs map neatly to DM triage routing. Companion: phase 14 lesson 16.",
+      "pickIf": [
+        "You want the fewest concepts to learn",
+        "Handoffs between agents fit your DM routing"
+      ],
+      "skipIf": [
+        "You want built-in checkpointed graph state, LangGraph style",
+        "Your workflow is a fixed multi-step pipeline, clearer drawn as a graph"
+      ],
       "kind": "docs",
       "price": "free",
       "hours": 3,
@@ -711,6 +727,14 @@
       "duration": "3 hours",
       "order": 15,
       "why": "Agents as explicit state graphs with checkpoints and human-in-the-loop interrupts. Best when the approval step in your advanced project must pause and resume. Companion: phase 14 lesson 13.",
+      "pickIf": [
+        "Your workflow must pause for a human approval and resume",
+        "You want checkpoints and explicit control of each step"
+      ],
+      "skipIf": [
+        "A small script is enough, not a graph",
+        "You prefer fewer layers over the model API"
+      ],
       "kind": "docs",
       "price": "free",
       "hours": 3,
@@ -740,6 +764,14 @@
       "duration": "3 hours",
       "order": 16,
       "why": "Role-based crews of agents with tasks. Fast to prototype a multi-agent idea, less control over the loop. Companion: phase 14 lesson 15.",
+      "pickIf": [
+        "You want to prototype a role-based multi-agent idea fast",
+        "Your tasks map cleanly to roles"
+      ],
+      "skipIf": [
+        "You need fine control over the loop and its state",
+        "You are building a single agent"
+      ],
       "kind": "docs",
       "price": "free",
       "hours": 3,
@@ -780,6 +812,14 @@
         "agent sdk"
       ],
       "why": "Google's open-source agent framework (Python, TypeScript, Go, Java) with graph workflows in 2.x. Pick it if you build on Gemini or Vertex. One more choice in the Agent SDK pick group; the old google.github.io/adk-docs address now redirects here.",
+      "pickIf": [
+        "You build on Gemini or Vertex AI",
+        "You want an agent framework that also supports Go or Java"
+      ],
+      "skipIf": [
+        "You don't need Gemini or Vertex AI integrations; its best-supported paths are on Google Cloud",
+        "Your team already standardised on another SDK"
+      ],
       "lastChecked": "2026-11-25",
       "pickGroup": "agent-sdk",
       "prereqs": [

@@ -4,7 +4,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import {
   localDateKey, parseDateKey, addDays, daysBetween, updateLayerEntry, emptyLayerEntry,
-  getHoursDone, countActiveDays, getLayerDeadline, applyItemToggle, resolveFailedSave,
+  getHoursDone, countActiveDays, getLayerDeadline, applyItemToggle, resolveFailedSave, getDeadlineStatus, getCurrentWeekNum,
 } from "../lib/loader.ts"
 import { activityDayOf } from "../lib/api-input.ts"
 
@@ -101,4 +101,14 @@ test("applyItemToggle: the first tick keeps a start date the learner set", () =>
   applyItemToggle(layer(1, [item("a"), item("b")]), lp, "a")
   assert.equal(lp.started, true)
   assert.equal(lp.startedDate, "2026-11-01")
+})
+
+test("FX-14: days left and the current week use the day you pass in, not the server clock", () => {
+  assert.deepEqual(getDeadlineStatus("2026-12-01", "2026-11-29"), { daysRemaining: 2, status: "danger" })
+  assert.deepEqual(getDeadlineStatus("2026-11-28", "2026-11-29"), { daysRemaining: -1, status: "overdue" })
+  assert.equal(getDeadlineStatus("2026-12-20", "2026-11-29").status, "ok")
+  const L = { weeklyPlan: [{ week: 7 }, { week: 8 }, { week: 9 }] }
+  assert.equal(getCurrentWeekNum(L, { startedDate: "2026-11-20" }, "2026-11-26"), 7)
+  assert.equal(getCurrentWeekNum(L, { startedDate: "2026-11-20" }, "2026-11-27"), 8)
+  assert.equal(getCurrentWeekNum(L, { startedDate: "2026-11-20" }, "2027-02-01"), 9)
 })

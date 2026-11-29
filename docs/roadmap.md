@@ -1,17 +1,12 @@
 # Roadmap
 
 ## Now
-- Active plan: `docs/plans/ux-course-upgrade.md` (approved 2026-11-25; decision 0002 accepted), P0 and P1 merged (PR #1); P2 on branch `feat/ux-course-p2`. Tracker: `docs/research/tracker.md`.
-- Done: P1 safety and accessibility fixes (verify and build green). Yours: the offline check for notes in your browser (steps in the plan's P1 exit).
-- Done: P2 (content) on `feat/ux-course-p2`. Yours: push it and open the PR.
-- Done: P3 T1 design tokens, `next/font`, AA text tokens, on `feat/ux-course-p3` (stacked on P2). Yours: log in and glance at the dashboard and a layer page in both themes.
-- Done: P3 T2 motion rules, stage tokens and 7 components (`components/ui/`).
-- Done: P3 (design system v2) on `feat/ux-course-p3`: tokens, `next/font`, motion, components, identity, Monaco theme; exit checks run (FX-15 fixed). Yours: screenshots of the logged-in pages in both themes for the PR.
-- Done: P4 T1 resume hero with deep link `/layers/N?item=id`, bento dashboard and stats strip, on `feat/ux-course-p4` (stacked on P3). Yours: log in, click the hero button, check the drawer opens on that item.
-- Done: P4 T2 accessible drawer (dialog, focus trap, Escape, tabs), About tab, prereq chips, week items, "good for" and "completed on", toast with undo.
-- Done: P4 T3 sticky layer sub-nav with "Next item", "Hide done" and goals at the top.
-- Next task: P4 T4, the "My notes" page (UX-03) and the generated projects page (UX-09, FX-11), then the P4 exit checks.
-- Yours: remove `AUTH_USER_EMAIL` and `AUTH_USER_PASSWORD_HASH` from `.env` if they are still there (Vercel never had them; it uses the same Turso DB, so it already has the `users` table).
+- Active plan: `docs/plans/ux-course-upgrade.md` (decision 0002), with `docs/plans/quest-map.md` (P5) and `docs/plans/review-queue.md` (P6). Tracker: `docs/research/tracker.md`.
+- Done: P0–P1 (merged, PR #1), P2 on `feat/ux-course-p2`, P3 on `feat/ux-course-p3`, P4 T1–T3 on `feat/ux-course-p4` (each stacked on the one before).
+- Done, not committed yet (2026-11-29): P4 T4 (My notes, generated projects), P5 (quest map, focus slices, palette, filters, tracks, pick/skip), P6 (review queue with FSRS, saved challenge pass, weekly goal, accessible heatmap, checkpoints, excellence, XP), P7 (`/skills`, tracker sweep, FX-14). Verify green (79 tests). The `reviews` table and `course_meta.challenge_passed` are live on the Turso DB (the one Vercel also uses).
+- Yours: one real review session while logged in; check which Node version Vercel uses (`ts-fsrs` 6 declares Node ≥24).
+- Yours: commit and push `feat/ux-course-p2`, `-p3`, `-p4`; open the PRs; logged-in checks (offline notes from P1, screenshots, a note saved in a drawer showing on Notes); rerun `/code-review` (the last run stopped at the spend limit).
+- Yours: remove `AUTH_USER_EMAIL` and `AUTH_USER_PASSWORD_HASH` from `.env` if they are still there.
 - Optional: purge `download`, `memory/project_learningtracker.md` and the deleted employer docs from git history. The retired password in old commits must never be reused.
 
 ## Next

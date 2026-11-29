@@ -42,6 +42,8 @@ export const courseMeta = sqliteTable("course_meta", {
   hasCode: integer("has_code", { mode: "boolean" }).default(false),
   codeChars: integer("code_chars").default(0),
   codeRuns: integer("code_runs").default(0),
+  // LM-03: set once every check of the item's Python challenge passes; a later failed run never clears it.
+  challengePassed: integer("challenge_passed", { mode: "boolean" }).default(false),
 }, (t) => [
   uniqueIndex("course_meta_user_course").on(t.userId, t.courseId),
 ])
@@ -66,6 +68,25 @@ export const exercises = sqliteTable("exercises", {
   updatedAt: text("updated_at"),
 }, (t) => [
   uniqueIndex("exercises_user_layer_course").on(t.userId, t.layerId, t.courseId),
+])
+
+// LM-01/LM-02: one FSRS card state per review card (a Must-know term or a quiz question).
+// card_id is "t:<layer>:<term slug>" or "q:<layer>:<question id>" (lib/reviews.ts). Dates are ISO timestamps.
+export const reviews = sqliteTable("reviews", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  cardId: text("card_id").notNull(),
+  due: text("due").notNull(),
+  stability: real("stability").notNull().default(0),
+  difficulty: real("difficulty").notNull().default(0),
+  reps: integer("reps").notNull().default(0),
+  lapses: integer("lapses").notNull().default(0),
+  state: integer("state").notNull().default(0),
+  learningSteps: integer("learning_steps").notNull().default(0),
+  scheduledDays: integer("scheduled_days").notNull().default(0),
+  lastReview: text("last_review"),
+}, (t) => [
+  uniqueIndex("reviews_user_card").on(t.userId, t.cardId),
 ])
 
 // Login accounts. `id` is the user id that every other table is keyed by.

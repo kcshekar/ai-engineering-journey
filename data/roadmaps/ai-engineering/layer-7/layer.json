@@ -326,6 +326,14 @@
       "duration": "2 hours",
       "order": 5,
       "why": "Enterprise clients log in through their own identity provider. Read how OAuth 2.0 and OIDC split sign-in from access, and what tokens and scopes mean, using Okta's docs.",
+      "pickIf": [
+        "Your client uses Okta",
+        "You want a clear overview of OAuth 2.0 versus OIDC"
+      ],
+      "skipIf": [
+        "Your client uses Entra ID or Auth0",
+        "You already know tokens and scopes"
+      ],
       "kind": "docs",
       "price": "free",
       "hours": 2,
@@ -349,6 +357,14 @@
       "duration": "2 hours",
       "order": 6,
       "why": "The same sign-in standard explained through Auth0, with the ID token, claims and the flows you will wire up. Pick it if your client or side project already uses Auth0.",
+      "pickIf": [
+        "Your client or side project uses Auth0",
+        "You want the OIDC flows explained step by step"
+      ],
+      "skipIf": [
+        "Your client runs Okta or Entra ID",
+        "You only need the big picture"
+      ],
       "kind": "docs",
       "price": "free",
       "hours": 2,
@@ -372,6 +388,14 @@
       "duration": "2 hours",
       "order": 7,
       "why": "Many large clients run Entra ID (Azure AD). This page covers OIDC sign-in against it, which is what you will meet most often in a bank or a big enterprise.",
+      "pickIf": [
+        "Your client's staff sign in with Microsoft 365 or Entra ID",
+        "You will integrate with Entra ID (Azure AD) sign-in"
+      ],
+      "skipIf": [
+        "Your client does not use Microsoft identity",
+        "You want a vendor-neutral introduction"
+      ],
       "kind": "docs",
       "price": "free",
       "hours": 2,

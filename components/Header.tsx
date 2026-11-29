@@ -5,11 +5,13 @@ import { usePathname } from "next/navigation"
 import { signOut } from "next-auth/react"
 import { DURATION, EASE_OUT } from "@/lib/motion"
 import { motion } from "framer-motion"
-import { LayoutDashboard, Layers, FileText, FolderGit2, LogOut } from "lucide-react"
+import { LayoutDashboard, Map as MapIcon, Layers, FileText, FolderGit2, LogOut, Search } from "lucide-react"
+import { OPEN_PALETTE } from "./CommandPalette"
 import ThemeToggle from "./ThemeToggle"
 
 const navItems = [
   { href: "/",         label: "Dashboard", icon: LayoutDashboard },
+  { href: "/map",      label: "Map",       icon: MapIcon },
   { href: "/layers",   label: "Layers",    icon: Layers },
   { href: "/notes",    label: "Notes",     icon: FileText },
   { href: "/projects", label: "Projects",  icon: FolderGit2 },
@@ -38,6 +40,12 @@ export default function Header() {
           </div>
         </div>
         <nav className="header-nav" aria-label="Main">
+          <button type="button" className="nav-btn nav-search" onClick={() => window.dispatchEvent(new Event(OPEN_PALETTE))}
+            aria-label="Search (Ctrl+K)" aria-keyshortcuts="Control+K Meta+K" title="Search (Ctrl/⌘ K)">
+            <Search />
+            <span className="nav-btn-label">Search</span>
+            <kbd className="nav-kbd" aria-hidden="true">⌘K</kbd>
+          </button>
           {navItems.map((item) => (
             <Link
               key={item.href}

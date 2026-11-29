@@ -7,6 +7,7 @@ import path from "node:path"
 import {
   getRequiredCount, countDoneUnits, isLayerWorkDone, isQuizUnlocked, applyItemToggle, getLayerHours, getStageProgress,
   getResumeItem, countStreak, makeToggleUndo, getNextOpenItem, isHiddenWhenDone,
+  formatDay, noteSnippet, getProjectsByLayer,
 } from "../lib/loader.ts"
 import { verifyPassword, hashPassword } from "../lib/password.ts"
 
@@ -220,4 +221,25 @@ test("hide done: ticked items hide; a picked group hides its unticked core membe
   assert.deepEqual(ids(["w"]), ["w"])
   const P = layer([item("p", { kind: "project" }), item("o", { pickGroup: "g", track: "optional" }), item("q", { pickGroup: "g" })])
   assert.deepEqual(P.courses.filter((c) => isHiddenWhenDone(P, ["q"], c)).map((c) => c.id), ["q"])
+})
+
+test("formatDay: a date key or timestamp as fixed text", () => {
+  assert.equal(formatDay("2026-11-12"), "12 Nov 2026")
+  assert.equal(formatDay("2026-01-05T10:00:00.000Z"), "5 Jan 2026")
+})
+
+test("noteSnippet: markdown becomes plain text and long notes are cut at a word", () => {
+  assert.equal(noteSnippet("# Title\n\n- **bold** and `code`\n- [link](http://x)\n```py\nprint(1)\n```\nend"), "Title bold and code link end")
+  assert.equal(noteSnippet("use `get_layer_notes` and my_var_name; 2 * 3 * 4, _really_ ~~old~~"), "use get_layer_notes and my_var_name; 2 * 3 * 4, really old")
+  const long = noteSnippet("word ".repeat(100), 30)
+  assert.ok(long.endsWith("…") && long.length <= 31)
+})
+
+test("projects by layer: only project items, in order, with done state; layers without projects or proof drop out", () => {
+  const A = layer([item("p2", { kind: "project", order: 2 }), item("x"), item("p1", { kind: "project", order: 1 })], { id: 1 })
+  const B = layer([item("y")], { id: 2 })
+  const C = layer([], { id: 3, portfolioProof: { title: "t", evidence: [] } })
+  const g = getProjectsByLayer([B, C, A], { 1: entry(["p2"]) })
+  assert.deepEqual(g.map((x) => x.layer.id), [1, 3])
+  assert.deepEqual(g[0].projects.map((p) => [p.item.id, p.done]), [["p1", false], ["p2", true]])
 })

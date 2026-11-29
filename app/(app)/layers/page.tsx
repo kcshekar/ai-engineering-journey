@@ -9,6 +9,9 @@ import SegmentedBar from "@/components/ui/SegmentedBar"
 import { getRoadmapLayers } from "@/lib/roadmap-data"
 import { getLayerStatus, getEffectiveCurrentLayer, getStageProgress, getLayerHours } from "@/lib/loader"
 import type { LayerProgressEntry } from "@/types"
+import { getTrack } from "@/lib/track-server"
+import { layerOptionality } from "@/lib/tracks"
+import { layerExcellence } from "@/lib/mechanics"
 
 export const metadata = { title: "Layers" }
 
@@ -41,6 +44,7 @@ export default async function LayersPage() {
   }
 
   const layers = getRoadmapLayers("ai-engineering")
+  const track = await getTrack()
   const currentLayerId = getEffectiveCurrentLayer(layers, layerProgressMap).id
 
   return (
@@ -78,6 +82,19 @@ export default async function LayersPage() {
                 <span className={`layer-row-badge ${status}`}>
                   {status.replace("-", " ")}
                 </span>
+                {(() => {
+                  // LM-06: completion is the core items; excellence adds a 90%+ quiz and every core project.
+                  const ex = layerExcellence(layer, layerProgressMap)
+                  return ex.excellent
+                    ? <span className="layer-row-badge excellent-badge">Excellent</span>
+                    : ex.completed ? <span className="layer-row-badge track-badge">Excellence: {[!ex.quizOk && "quiz 90%+", !ex.proofDone && `projects ${ex.projects.done}/${ex.projects.total}`].filter(Boolean).join(", ")} to go</span> : null
+                })()}
+                {status !== "completed" && layerOptionality(track, layer.id) === "all" && (
+                  <span className="layer-row-badge track-badge">Optional: {track.label}</span>
+                )}
+                {status !== "completed" && layerOptionality(track, layer.id) === "some" && (
+                  <span className="layer-row-badge track-badge">Partly optional: {track.label}</span>
+                )}
                 {isCurrent && (
                   <span className="layer-row-badge current-badge">
                     Current

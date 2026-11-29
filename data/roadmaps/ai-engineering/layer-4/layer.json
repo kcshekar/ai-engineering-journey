@@ -414,6 +414,14 @@
       "duration": "3 hours",
       "order": 7,
       "why": "The reference trainer from Hugging Face. Pick it if you want the most standard code path and a direct route to DPO and GRPO later.",
+      "pickIf": [
+        "You want the standard Hugging Face code path",
+        "You plan to try DPO or GRPO later"
+      ],
+      "skipIf": [
+        "You want a free Colab run working in minutes",
+        "You want the fastest single-GPU QLoRA path"
+      ],
       "kind": "docs",
       "price": "free",
       "hours": 3,
@@ -442,6 +450,14 @@
       "duration": "3 hours",
       "order": 8,
       "why": "Fastest path to a working QLoRA run on a free Colab GPU, with ready notebooks. Recommended for your NuraKnect experiment because it removes setup friction.",
+      "pickIf": [
+        "You train on a free Colab or one small GPU",
+        "You want ready notebooks and fast QLoRA"
+      ],
+      "skipIf": [
+        "You want the plainest code to read and debug",
+        "You prefer config files to notebooks"
+      ],
       "kind": "docs",
       "price": "free",
       "hours": 3,
@@ -471,6 +487,14 @@
       "duration": "3 hours",
       "order": 9,
       "why": "Config-driven fine-tuning (YAML, no training code). Pick it if you prefer reproducible config files and plan to move to multi-GPU runs.",
+      "pickIf": [
+        "You prefer reproducible YAML configs",
+        "You expect to move to multi-GPU runs"
+      ],
+      "skipIf": [
+        "This is your first fine-tune and you want a notebook",
+        "You want to read every training step in Python"
+      ],
       "kind": "docs",
       "price": "free",
       "hours": 3,

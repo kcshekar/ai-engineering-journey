@@ -251,15 +251,16 @@ export function getLayerDeadline(
   return addDays(lp.startedDate, getLayerDuration(layer))
 }
 
-export function getDeadlineStatus(deadline: string | null): {
+/**
+ * Days left to a deadline. FX-14: pass the learner's local `today` (useLocalToday) from client components;
+ * the server's day is UTC and can be a day off around midnight.
+ */
+export function getDeadlineStatus(deadline: string | null, today: string = localDateKey()): {
   daysRemaining: number | null
   status: "none" | "ok" | "warning" | "danger" | "overdue"
 } {
   if (!deadline) return { daysRemaining: null, status: "none" }
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const end = parseDateKey(deadline)
-  const diff = Math.round((end.getTime() - today.getTime()) / 86400000)
+  const diff = daysBetween(today, deadline)
   if (diff < 0) return { daysRemaining: diff, status: "overdue" }
   if (diff <= 3) return { daysRemaining: diff, status: "danger" }
   if (diff <= 7) return { daysRemaining: diff, status: "warning" }
@@ -308,12 +309,13 @@ export function getEffectiveCurrentLayer(
   return firstIncomplete ?? sorted[sorted.length - 1]
 }
 
-export function getCurrentWeekNum(layer: Layer, lp: LayerProgressEntry | undefined): number {
+/** The plan week you are in, counted from the layer's start date. FX-14: pass the learner's local `today`. */
+export function getCurrentWeekNum(layer: Layer, lp: LayerProgressEntry | undefined, today: string = localDateKey()): number {
   const weeks = layer.weeklyPlan.map((w) => w.week)
   const minWeek = Math.min(...weeks)
   const maxWeek = Math.max(...weeks)
   if (!lp?.startedDate) return minWeek
-  const diffDays = daysBetween(lp.startedDate, localDateKey())
+  const diffDays = daysBetween(lp.startedDate, today)
   const weekOffset = Math.floor(diffDays / 7)
   return Math.min(maxWeek, Math.max(minWeek, minWeek + weekOffset))
 }
@@ -395,4 +397,50 @@ export function getNextOpenItem(layer: Layer, completedIds: string[]): Course | 
     .filter((unit) => !unit.some((c) => ticked.has(c.id)))
     .map((unit) => unit[0])
     .sort((a, b) => a.order - b.order)[0] ?? null
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+/** "2026-11-12" (or an ISO timestamp) → "12 Nov 2026". Fixed text, so server and browser render the same. */
+export function formatDay(key: string): string {
+  const [y, m, d] = key.slice(0, 10).split("-").map(Number)
+  return y && m && d ? `${d} ${MONTHS[m - 1]} ${y}` : key
+}
+
+/** UX-03: a plain-text preview of a markdown note: no markup, whitespace collapsed, cut at a word. */
+export function noteSnippet(md: string, max = 220): string {
+  // Inline code is set aside first, so emphasis rules never touch identifiers like `get_layer_notes`.
+  const code: string[] = []
+  const text = md
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/`([^`]*)`/g, (_, c: string) => `\u0000${code.push(c) - 1}\u0000`)
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+\.)\s+/gm, "")
+    .replace(/(\*{1,3}|~~)(\S(?:[^*~]*?\S)?)\1/g, "$2")
+    // Underscore emphasis only at word edges: my_var_name stays as it is.
+    .replace(/(^|[^\w])_{1,2}(\S(?:[^_]*?\S)?)_{1,2}(?=[^\w]|$)/g, "$1$2")
+    .replace(/\u0000(\d+)\u0000/g, (_, i: string) => code[+i])
+    .replace(/\s+/g, " ")
+    .trim()
+  if (text.length <= max) return text
+  const cut = text.slice(0, max)
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max * 0.6)).trimEnd()}…`
+}
+
+export interface LayerProjects {
+  layer: Layer
+  projects: { item: Course; done: boolean }[]
+}
+
+/** UX-09: every `kind: "project"` item, grouped by layer in layer order, with its done state. */
+export function getProjectsByLayer(layers: Layer[], layerProgress: Record<string, LayerProgressEntry>): LayerProjects[] {
+  return [...layers].sort((a, b) => a.id - b.id).map((layer) => {
+    const done = new Set(layerProgress[String(layer.id)]?.coursesCompleted ?? [])
+    const projects = layer.courses
+      .filter((c) => c.kind === "project")
+      .sort((a, b) => a.order - b.order)
+      .map((item) => ({ item, done: done.has(item.id) }))
+    return { layer, projects }
+  }).filter((g) => g.projects.length > 0 || g.layer.portfolioProof)
 }

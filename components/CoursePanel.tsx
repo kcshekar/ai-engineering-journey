@@ -5,7 +5,7 @@ import Editor, { type BeforeMount } from "@monaco-editor/react"
 import {
   X, FileText, Terminal, Copy, Check,
   ExternalLink, Clock, Monitor, BookOpen, Sparkles,
-  Play, Trash2, Save, ListChecks, Lightbulb, Loader2, Info,
+  Play, Trash2, Save, ListChecks, Lightbulb, Loader2, Info, ChevronLeft, ChevronRight, BadgeCheck,
 } from "lucide-react"
 import { api } from "@/lib/api-client"
 import { firaCode } from "@/lib/fonts"
@@ -15,6 +15,7 @@ import Tabs, { TabPanel } from "./ui/Tabs"
 import KindIcon from "./ui/KindIcon"
 import StageChip from "./ui/StageChip"
 import PrereqChips, { type PrereqLink } from "./PrereqChips"
+import PickSkip from "./PickSkip"
 import { useTheme } from "./ThemeProvider"
 import type { Course } from "@/types"
 
@@ -122,7 +123,7 @@ function buildSummaryPrompt(course: Course, notes: string, code: string) {
   return parts.join("\n")
 }
 
-function PythonChallenge({ challenge }: { challenge: Course["pythonChallenge"] }) {
+function PythonChallenge({ challenge, passed }: { challenge: Course["pythonChallenge"]; passed: boolean }) {
   const [copied, setCopied] = useState(false)
   const [hintsShown, setHintsShown] = useState(0)
   if (!challenge) return <EmptyState icon="🐍" title="No challenge for this item yet" />
@@ -135,6 +136,7 @@ function PythonChallenge({ challenge }: { challenge: Course["pythonChallenge"] }
       <div className="challenge-meta">
         <span className="challenge-difficulty-badge">{challenge.difficulty}</span>
         <span className="challenge-level-pill">Level {challenge.level}</span>
+        {passed && <span className="challenge-passed-pill"><BadgeCheck size={13} aria-hidden="true" /> Passed</span>}
       </div>
       <h3 className="challenge-title">{challenge.title}</h3>
       <div className="challenge-section-label">Task</div>
@@ -197,6 +199,12 @@ function AboutItem({ course, layerId, prereqs, onPickPrereq }: {
           <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
         ))}
       </dl>
+      {(course.pickIf?.length || course.skipIf?.length) ? (
+        <section className="about-section">
+          <h3 className="about-label">Is this the one to pick?</h3>
+          <PickSkip course={course} />
+        </section>
+      ) : null}
       {course.versions && Object.keys(course.versions).length > 0 && (
         <section className="about-section" aria-label="Written against">
           <h3 className="about-label">Written against</h3>
@@ -241,12 +249,20 @@ interface Props {
   prereqs?: PrereqLink[]
   /** Opens a prerequisite: this layer's in the drawer, another layer's on its page (LayerCard decides). */
   onPickPrereq?: (p: PrereqLink) => void
+  /** The tab to open on (default About). */
+  initialTab?: string
+  /** Position in a focus slice (UX-13), for "N of M" and prev/next. */
+  slicePos?: { index: number; total: number; prev: string | null; next: string | null } | null
+  /** Opens another item of this layer (prev/next in the slice); unsaved work is saved first. */
+  onStep?: (id: string) => void
+  /** LM-03: every check of this item's challenge has passed at least once (saved in course_meta). */
+  challengePassed?: boolean
 }
 
-export default function CoursePanel({ course, layerId, isCompleted, onToggle, onClose, onActivity, onMetaChange, prereqs = [], onPickPrereq }: Props) {
+export default function CoursePanel({ course, layerId, isCompleted, onToggle, onClose, onActivity, onMetaChange, prereqs = [], onPickPrereq, initialTab, slicePos, onStep, challengePassed = false }: Props) {
   const titleId = `panel-title-${course.id}`
   const tabBase = `item-${course.id}`
-  const [activeTab, setActiveTab]       = useState("about")
+  const [activeTab, setActiveTab]       = useState(initialTab === "challenge" && !course.pythonChallenge ? "about" : initialTab ?? "about")
   const [notes, setNotes]               = useState("")
   const [code, setCode]                 = useState("")
   const [loadedKey, setLoadedKey]       = useState<string | null>(null)
@@ -258,6 +274,7 @@ export default function CoursePanel({ course, layerId, isCompleted, onToggle, on
   const [copied, setCopied]             = useState(false)
   const [output, setOutput]             = useState<{type:string;text:string}[]>([])
   const [isRunning, setIsRunning]       = useState(false)
+  const [passedNow, setPassedNow]       = useState(false)
   const [runMode, setRunMode]           = useState<"run" | "check">("run")
   const { resolved: resolvedTheme }     = useTheme()
   const outputRef                       = useRef<HTMLDivElement>(null)
@@ -444,7 +461,10 @@ export default function CoursePanel({ course, layerId, isCompleted, onToggle, on
       })
       setOutput(lines)
       api.logActivity("code")
-      api.updateCourseMeta(course.id, { codeRuns: "__inc__", hasCode: true, codeChars: code.trim().length }).then(onMetaChange)
+      // LM-03: a full pass is saved once; a later failing run never clears it.
+      const allPassed = total > 0 && passed === total
+      if (allPassed) setPassedNow(true)
+      api.updateCourseMeta(course.id, { codeRuns: "__inc__", hasCode: true, codeChars: code.trim().length, ...(allPassed ? { challengePassed: true } : {}) }).then(onMetaChange)
     } catch (e) {
       setOutput([{ type: "stderr", text: String(e) }])
     } finally {
@@ -514,7 +534,7 @@ export default function CoursePanel({ course, layerId, isCompleted, onToggle, on
           ) : loading ? (
             <div className="panel-loading" role="status">Loading…</div>
           ) : activeTab === "challenge" ? (
-            <PythonChallenge challenge={course.pythonChallenge} />
+            <PythonChallenge challenge={course.pythonChallenge} passed={challengePassed || passedNow} />
           ) : activeTab === "notes" ? (
             <div className="panel-notes-area">
               <textarea
@@ -579,6 +599,17 @@ export default function CoursePanel({ course, layerId, isCompleted, onToggle, on
           )}
         </TabPanel>
 
+        {slicePos && onStep && (
+          <nav className="slice-nav" aria-label="Focus items">
+            <button type="button" className="panel-btn" disabled={!slicePos.prev} onClick={() => slicePos.prev && leave(() => onStep(slicePos.prev!))}>
+              <ChevronLeft size={14} aria-hidden="true" /> Previous
+            </button>
+            <span className="slice-nav-pos">Item {slicePos.index} of {slicePos.total}</span>
+            <button type="button" className="panel-btn" disabled={!slicePos.next} onClick={() => slicePos.next && leave(() => onStep(slicePos.next!))}>
+              Next <ChevronRight size={14} aria-hidden="true" />
+            </button>
+          </nav>
+        )}
         <div className="panel-footer">
           <div className="panel-footer-left">
             <button

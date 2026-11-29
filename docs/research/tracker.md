@@ -27,10 +27,10 @@ Every change we want to adopt, so nothing from the research gets lost. Plan: `do
 | FX-08 | Quiz copy contradicts the MCQs; "Unlocked" while the final check is locked | Med | 06 #17 | P1 | done (2026-11-25) |
 | FX-09 | `outline:none` focus cues; `role="button"` div wraps controls; checkbox has no state | Med | 06 #16, #18 | P1 | done (2026-11-25). Title is a real button; checkbox has `role=checkbox aria-checked` |
 | FX-10 | Streak day keys use UTC (`toISOString`); evening activity lands on the wrong day | Low → **High** | 06 #25 | P1 | done (2026-11-25). Worse than the audit said: east of UTC (for example India) every heatmap cell was keyed a day early. Local date keys everywhere; the activity API stores the client's local day |
-| FX-11 | `/projects` NuraKnect card links to a deleted `projects/nuraknect` folder; cards are hardcoded | Low | 06 #29 (verified) | P4 | todo |
+| FX-11 | `/projects` NuraKnect card links to a deleted `projects/nuraknect` folder; cards are hardcoded | Low | 06 #29 (verified) | P4 | done (P4 T4: hardcoded cards removed, page generated) |
 | FX-12 | Opening any item silently starts the layer clock | Low | 06 #27 | P1 | done (2026-11-25): starts on the first tick or a start date you set |
 | FX-13 | `transition: all` (17 uses); render-blocking font `@import` → `next/font` | Low | 06 #21, #23 | P3 | done (2026-11-25): `next/font` in `lib/fonts.ts`; no `transition: all` left |
-| FX-14 | Server-rendered "today" is UTC: deadline "days left" (`getDeadlineStatus`) and current week (`getCurrentWeekNum` in the dashboard and layer pages) can differ from your local day between local midnight and UTC midnight, causing a hydration warning. Streak and active days already use `useLocalToday` | Low | P1 review #5 | P4 | todo |
+| FX-14 | Server-rendered "today" is UTC: deadline "days left" (`getDeadlineStatus`) and current week (`getCurrentWeekNum` in the dashboard and layer pages) can differ from your local day between local midnight and UTC midnight, causing a hydration warning. Streak and active days already use `useLocalToday` | Low | P1 review #5 | P4 | done (P7 sweep, 2026-11-29: getDeadlineStatus and getCurrentWeekNum take your local day in client components; tested) |
 | FX-15 | Unlabelled inputs (login email and password, notes textarea, four date inputs) and control edges under 3:1 (checkbox, inputs, select) | Med | P3 exit a11y audit | P3 | done (2026-11-25): `aria-label` on each, `--control-border` ≥3:1 on every surface in both themes |
 
 ## DS: design system v2 (04 §2, 03 §8)
@@ -42,7 +42,7 @@ Every change we want to adopt, so nothing from the research gets lost. Plan: `do
 | DS-03 | Colour tokens v2: surfaces 1–3, `*-text` tokens per theme that pass AA, heatmap ramp, 5 stage hues always with icon and label | 04, 03 | P3 | done (2026-11-25) except stage hues (T2, with StageChip): surfaces, `--<hue>-text`, heat ramp |
 | DS-04 | Focus ring via `box-shadow` on `:focus-visible`; 24px minimum targets (WCAG 2.2 2.5.8) | 04 F | P3 | done (2026-11-25): kept an outline, not a box-shadow ring, because box-shadow disappears in forced-colours mode; 24px targets; `scroll-padding-top` |
 | DS-05 | Motion rules: 120/200/320ms, transform and opacity only, `<MotionConfig reducedMotion="user">`, confetti only at layer completion | 04 | P3 | done (2026-11-25): `lib/motion.ts` and `--dur-*`; stagger capped at 240 ms; ring skips its draw under reduced motion. Confetti: none exists yet |
-| DS-06 | Components: ProgressRing, SegmentedBar, StatTile, StageChip, KindIcon, Drawer, Tabs, Toast, Tooltip, Skeleton, EmptyState | 04 | P3 | partly done (2026-11-25): ProgressRing, SegmentedBar, StatTile, StageChip, KindIcon, Skeleton, EmptyState; Drawer, Tabs, Toast done in P4 T2 (2026-11-29); Tooltip in P6 T4 |
+| DS-06 | Components: ProgressRing, SegmentedBar, StatTile, StageChip, KindIcon, Drawer, Tabs, Toast, Tooltip, Skeleton, EmptyState | 04 | P3 | done (2026-11-29): all eleven exist; Drawer, Tabs, Toast and Modal in `components/ui/` (P4 T2, P5 T3); the Tooltip is built into the heatmap (P6 T4), the only place that needs one so far |
 | DS-07 | Bold identity: ambient green glow and a faint dot grid on the dashboard, Fira Code tabular numerals for stats, glass only on palette, drawer and header | 04 | P3 | done (2026-11-25): dot grid on every page (not only the dashboard; dot alpha 10%/6%), dashboard glow, tabular numerals, glass on header and drawer only |
 | DS-08 | Monaco theme follows the app theme; spinner while Pyodide loads | 06 #19 | P3 | done (2026-11-25): Monaco themes follow the app; spinner and live status while Pyodide loads; console AA in both themes |
 
@@ -52,37 +52,37 @@ Every change we want to adopt, so nothing from the research gets lost. Plan: `do
 |---|---|---|---|---|
 | UX-01 | "Continue where you left off" hero: last-engaged item, else first unticked; deep link `/layers/N?item=id` opens the drawer | 04 #1, 06 #2 | P4 | done (P4 T1) |
 | UX-02 | Bento dashboard: resume, review-due, streak, heatmap, week plan, 6–7 layer rings | 04 #2 | P4 | done (P4 T1; review-due card waits for P6) |
-| UX-03 | "My notes" page listing your DB notes by layer and item; repo notes become a tab | 06 #3 | P4 | todo |
+| UX-03 | "My notes" page listing your DB notes by layer and item; repo notes become a tab | 06 #3 | P4 | done (P4 T4) |
 | UX-04 | Accessible item drawer: `role=dialog`, focus trap and return, Escape, tablist semantics | 06 #5 | P4 | done (P4 T2) |
 | UX-05 | Layer page sticky sub-nav (Overview / Items / Plan / Quiz), goals at the top, collapse done items, "next item" button | 06 #9 | P4 | done (P4 T3; done items collapse through an opt-in "Hide done" toggle) |
 | UX-06 | "About this item" block in the drawer: why, skills, hours, kind, prereqs, keep | 06 #11 | P4 | done (P4 T2) |
 | UX-07 | Prereq chips that open the prerequisite, with a blocked/dim state | 06 #10 | P4 | done (P4 T2; open prereqs are dashed chips marked "not done yet"; the card itself is not dimmed) |
 | UX-08 | Surface hidden fields: `appliesTo` "good for" chips, items under each week, "completed on" date | 06 #28 | P4 | done (P4 T2; "completed on" is the layer date, items store none) |
-| UX-09 | `/projects` generated from `kind:"project"` items, `keep` and `portfolioProof`, with done state | 06 #29, 02 | P4 | todo |
-| UX-10 | Command palette (Ctrl/Cmd+K) with a shortcut sheet: jump to item, layer, term, note | 04 #4, 06 #12 | P5 | todo |
-| UX-11 | Filter chips (not done, has notes, kind, price, stage); clickable skills | 06 #12 | P5 | todo |
-| UX-12 | Vertical quest map per roadmap: zig-zag nodes on an SVG trail, larger project "boss" nodes, side detail drawer, % ring, rank and "Up next → Continue" | 03 #6 | P5 | todo |
-| UX-13 | Focus mode: show only the current stage's items, dim the rest, "item N of M" and prev/next inside the slice | 03 #2, 04 #8 | P5 | todo |
-| UX-14 | Return-to-stop: finishing a slice scrolls to and flashes its map node | 03 #3 | P5 | todo |
-| UX-15 | Deep-linkable slices `?items=c1-c4,c9&stop=<id>` (parse and compress helpers) | 03 #1 | P5 | todo |
-| UX-16 | Weekly review card and week strip (what you did, what's next, due reviews) | 04 #10 | P6 | todo |
+| UX-09 | `/projects` generated from `kind:"project"` items, `keep` and `portfolioProof`, with done state | 06 #29, 02 | P4 | done (P4 T4) |
+| UX-10 | Command palette (Ctrl/Cmd+K) with a shortcut sheet: jump to item, layer, term, note | 04 #4, 06 #12 | P5 | done (P5 T3) |
+| UX-11 | Filter chips (not done, has notes, kind, price, stage); clickable skills | 06 #12 | P5 | done (P5 T3) |
+| UX-12 | Vertical quest map per roadmap: zig-zag nodes on an SVG trail, larger project "boss" nodes, side detail drawer, % ring, rank and "Up next → Continue" | 03 #6 | P5 | done (P5 T1) |
+| UX-13 | Focus mode: show only the current stage's items, dim the rest, "item N of M" and prev/next inside the slice | 03 #2, 04 #8 | P5 | done (P5 T2) |
+| UX-14 | Return-to-stop: finishing a slice scrolls to and flashes its map node | 03 #3 | P5 | done (P5 T2) |
+| UX-15 | Deep-linkable slices `?items=c1-c4,c9&stop=<id>` (parse and compress helpers) | 03 #1 | P5 | done (P5 T2) |
+| UX-16 | Weekly review card and week strip (what you did, what's next, due reviews) | 04 #10 | P6 | done except "due reviews" (P6 T4; due reviews arrive with the queue in P6 T2, gates G1/G2) |
 | UX-17 | Stats strip in the header: layers, items, hours, projects, streak (as on CN/Bosscoder pages) | 01, 02 | P4 | done (P4 T1; strip on the dashboard, not the global header) |
-| UX-18 | "Pick this if / skip if" cards for tool choices in pick groups | 03 #8 | P5 | todo |
-| UX-19 | Cross-tab sync event, so a tick in one tab updates the others | 03 #7 | P5 | parked |
+| UX-18 | "Pick this if / skip if" cards for tool choices in pick groups | 03 #8 | P5 | done (P5 T5) |
+| UX-19 | Cross-tab sync event, so a tick in one tab updates the others | 03 #7 | P5 | kept for Later (2026-11-29): one user in one tab, and every page reloads its data on navigation, so stale tabs are rare; revisit if two-device use starts |
 
 ## LM: learning mechanics
 
 | ID | Change | Source | Phase | Status |
 |---|---|---|---|---|
-| LM-01 | FSRS spaced-review queue over Must-know terms and quiz questions (needs a `reviews` table; ts-fsrs v6 needs Node ≥24, and we run 26) | 04 #3 | P6 | todo |
-| LM-02 | Retrieval first: show the term, ask for recall, then reveal the one-liner and misconception | 04 C | P6 | todo |
-| LM-03 | Hint ladder and per-test result list in the code runner; save the pass state and badge it | 04 #9, 06 #19 | P6 | todo |
-| LM-04 | Streak forgiveness (weekly goal or freeze), plus an honest heatmap with focusable cells and a table fallback | 04 #5 | P6 | todo |
-| LM-05 | Stage checkpoint question ("clear it to earn <rank>"): one per stage, answered in notes | 03 #5 | P2 (content) + P6 (UI) | content done (2026-11-25): a checkpoint per stage; UI in P6 |
-| LM-06 | Completion vs excellence: done = core items; excellence = all quizzes ≥90% plus portfolio proof | 01 | P6 | todo |
-| LM-07 | Ranks and XP tied to retrieval and projects, not to clicks | 03, 04 | P6 | todo |
-| LM-08 | Hint-first AI tutor side panel (Socratic, like Boot.dev Boots, roadmap.sh, Brilliant Koji); needs a provider and API-key decision | 04 | Later | parked |
-| LM-09 | MCP server over your notes and progress, so Claude Code can tutor from them (already in roadmap "Later") | roadmap.md | Later | parked |
+| LM-01 | FSRS spaced-review queue over Must-know terms and quiz questions (needs a `reviews` table; ts-fsrs v6 needs Node ≥24, and we run 26) | 04 #3 | P6 | done (2026-11-29: `/review`, FSRS via ts-fsrs, `reviews` table) |
+| LM-02 | Retrieval first: show the term, ask for recall, then reveal the one-liner and misconception | 04 C | P6 | done (2026-11-29: answer hidden until you ask, then the one-liner, misconception or explanation) |
+| LM-03 | Hint ladder and per-test result list in the code runner; save the pass state and badge it | 04 #9, 06 #19 | P6 | done (2026-11-29: `course_meta.challenge_passed`, "Passed" pill and row badge) |
+| LM-04 | Streak forgiveness (weekly goal or freeze), plus an honest heatmap with focusable cells and a table fallback | 04 #5 | P6 | done (P6 T4: weekly goal of 4 days, accessible heatmap and table) |
+| LM-05 | Stage checkpoint question ("clear it to earn <rank>"): one per stage, answered in notes | 03 #5 | P2 (content) + P6 (UI) | content done (2026-11-25): a checkpoint per stage; UI done in P6 T5 (2026-11-29) |
+| LM-06 | Completion vs excellence: done = core items; excellence = all quizzes ≥90% plus portfolio proof | 01 | P6 | done (P6 T5) |
+| LM-07 | Ranks and XP tied to retrieval and projects, not to clicks | 03, 04 | P6 | partly done (P6 T5: XP from projects, quizzes, stages and excellence; retrieval XP waits for the review queue) |
+| LM-08 | Hint-first AI tutor side panel (Socratic, like Boot.dev Boots, roadmap.sh, Brilliant Koji); needs a provider and API-key decision | 04 | Later | kept for Later (2026-11-29): needs a provider and API-key decision; its own plan |
+| LM-09 | MCP server over your notes and progress, so Claude Code can tutor from them (already in roadmap "Later") | roadmap.md | Later | kept for Later (2026-11-29): already on the roadmap "Later" list |
 
 ## CT: curriculum content (05 is the main source)
 
@@ -110,8 +110,8 @@ Every change we want to adopt, so nothing from the research gets lost. Plan: `do
 
 | ID | Change | Source | Phase | Status |
 |---|---|---|---|---|
-| TR-01 | Tracks as views over the same layers: Applied AI, Agentic AI, FDE (and an optional Model/Inference) set required vs optional per layer | 05 §4 | P7 | todo |
+| TR-01 | Tracks as views over the same layers: Applied AI, Agentic AI, FDE (and an optional Model/Inference) set required vs optional per layer | 05 §4 | P7 | done (P5 T4: 5 tracks in tracks.json, cookie picker) |
 | TR-02 | Stage metadata per layer: kicker, rank title, colour, checkpoint, project (Krish Naik pattern) | 03 #5 | P2 | done (2026-11-25): `stages[]` type, checker and data in all 7 layers |
-| TR-03 | Job-skill matrix: each item maps to role skills; a "skills I can prove" view | 02 | P7 | todo |
-| TR-04 | Build / Deploy / Solve pillar view next to layers | 02 | P7 | parked |
-| TR-05 | A real topic tree (decision 0001 option 3), only if the flat list starts to hurt | 0001 | — | parked |
+| TR-03 | Job-skill matrix: each item maps to role skills; a "skills I can prove" view | 02 | P7 | done (P7 T1: /skills, buildSkillMatrix tested) |
+| TR-04 | Build / Deploy / Solve pillar view next to layers | 02 | P7 | dropped (2026-11-29): the tracks (P5 T4) and the skills matrix (P7 T1) cover the "which work for which role" need; a third view would repeat them |
+| TR-05 | A real topic tree (decision 0001 option 3), only if the flat list starts to hurt | 0001 | — | kept as a trigger only (2026-11-29): decision 0001 says build a topic tree only if the flat list starts to hurt; it does not yet |
