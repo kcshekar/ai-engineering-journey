@@ -67,5 +67,5 @@ export default async function LayerDetailPage({ params, searchParams }: Props) {
 
   const initialItemId = typeof item === "string" && layer.courses.some((c) => c.id === item) ? item : undefined
 
-  return <LayerDetailClient key={`${layer.id}-${initialItemId ?? ""}`} layer={layer} initialProgress={initialProgress} allCourses={allLayers.flatMap((l) => l.courses)} initialItemId={initialItemId} />
+  return <LayerDetailClient key={`${layer.id}-${initialItemId ?? ""}`} layer={layer} initialProgress={initialProgress} itemIndex={allLayers.flatMap((l) => l.courses.map((c) => ({ id: c.id, title: c.title, layerId: l.id })))} initialItemId={initialItemId} />
 }

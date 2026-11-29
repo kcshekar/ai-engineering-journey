@@ -8,7 +8,8 @@
 - Done: P3 T2 motion rules, stage tokens and 7 components (`components/ui/`).
 - Done: P3 (design system v2) on `feat/ux-course-p3`: tokens, `next/font`, motion, components, identity, Monaco theme; exit checks run (FX-15 fixed). Yours: screenshots of the logged-in pages in both themes for the PR.
 - Done: P4 T1 resume hero with deep link `/layers/N?item=id`, bento dashboard and stats strip, on `feat/ux-course-p4` (stacked on P3). Yours: log in, click the hero button, check the drawer opens on that item.
-- Next task: P4 T2, the accessible drawer (dialog, focus trap, tabs), "About this item", prereq chips, Toast.
+- Done: P4 T2 accessible drawer (dialog, focus trap, Escape, tabs), About tab, prereq chips, week items, "good for" and "completed on", toast with undo.
+- Next task: P4 T3, the layer sub-nav and next-item button (UX-05).
 - Yours: remove `AUTH_USER_EMAIL` and `AUTH_USER_PASSWORD_HASH` from `.env` if they are still there (Vercel never had them; it uses the same Turso DB, so it already has the `users` table).
 - Optional: purge `download`, `memory/project_learningtracker.md` and the deleted employer docs from git history. The retired password in old commits must never be reused.
 

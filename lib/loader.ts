@@ -190,6 +190,19 @@ export function applyItemToggle(layer: Layer | undefined, lp: LayerProgressEntry
   }
 }
 
+/**
+ * The exact undo of one applyItemToggle on `before` (the entry as it was): toggles the item back, then
+ * restores started/completed and their dates. Toggling again is not enough: a first tick starts the layer
+ * (its deadline clock) and re-ticking a finished layer would stamp a new completion date.
+ */
+export function makeToggleUndo(layer: Layer | undefined, before: LayerProgressEntry | undefined, courseId: string): (lp: LayerProgressEntry) => void {
+  const kept = {
+    started: before?.started ?? false, startedDate: before?.startedDate ?? null,
+    completed: before?.completed ?? false, completedDate: before?.completedDate ?? null,
+  }
+  return (lp) => { applyItemToggle(layer, lp, courseId); Object.assign(lp, kept) }
+}
+
 export function getLayerHours(layer: Layer): { required: number; optional: number } {
   let required = 0
   let optional = 0

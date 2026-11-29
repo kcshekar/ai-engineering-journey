@@ -42,7 +42,7 @@ Every change we want to adopt, so nothing from the research gets lost. Plan: `do
 | DS-03 | Colour tokens v2: surfaces 1–3, `*-text` tokens per theme that pass AA, heatmap ramp, 5 stage hues always with icon and label | 04, 03 | P3 | done (2026-11-25) except stage hues (T2, with StageChip): surfaces, `--<hue>-text`, heat ramp |
 | DS-04 | Focus ring via `box-shadow` on `:focus-visible`; 24px minimum targets (WCAG 2.2 2.5.8) | 04 F | P3 | done (2026-11-25): kept an outline, not a box-shadow ring, because box-shadow disappears in forced-colours mode; 24px targets; `scroll-padding-top` |
 | DS-05 | Motion rules: 120/200/320ms, transform and opacity only, `<MotionConfig reducedMotion="user">`, confetti only at layer completion | 04 | P3 | done (2026-11-25): `lib/motion.ts` and `--dur-*`; stagger capped at 240 ms; ring skips its draw under reduced motion. Confetti: none exists yet |
-| DS-06 | Components: ProgressRing, SegmentedBar, StatTile, StageChip, KindIcon, Drawer, Tabs, Toast, Tooltip, Skeleton, EmptyState | 04 | P3 | partly done (2026-11-25): ProgressRing, SegmentedBar, StatTile, StageChip, KindIcon, Skeleton, EmptyState; Drawer, Tabs, Toast in P4 T2; Tooltip in P6 T4 |
+| DS-06 | Components: ProgressRing, SegmentedBar, StatTile, StageChip, KindIcon, Drawer, Tabs, Toast, Tooltip, Skeleton, EmptyState | 04 | P3 | partly done (2026-11-25): ProgressRing, SegmentedBar, StatTile, StageChip, KindIcon, Skeleton, EmptyState; Drawer, Tabs, Toast done in P4 T2 (2026-11-29); Tooltip in P6 T4 |
 | DS-07 | Bold identity: ambient green glow and a faint dot grid on the dashboard, Fira Code tabular numerals for stats, glass only on palette, drawer and header | 04 | P3 | done (2026-11-25): dot grid on every page (not only the dashboard; dot alpha 10%/6%), dashboard glow, tabular numerals, glass on header and drawer only |
 | DS-08 | Monaco theme follows the app theme; spinner while Pyodide loads | 06 #19 | P3 | done (2026-11-25): Monaco themes follow the app; spinner and live status while Pyodide loads; console AA in both themes |
 
@@ -53,11 +53,11 @@ Every change we want to adopt, so nothing from the research gets lost. Plan: `do
 | UX-01 | "Continue where you left off" hero: last-engaged item, else first unticked; deep link `/layers/N?item=id` opens the drawer | 04 #1, 06 #2 | P4 | done (P4 T1) |
 | UX-02 | Bento dashboard: resume, review-due, streak, heatmap, week plan, 6–7 layer rings | 04 #2 | P4 | done (P4 T1; review-due card waits for P6) |
 | UX-03 | "My notes" page listing your DB notes by layer and item; repo notes become a tab | 06 #3 | P4 | todo |
-| UX-04 | Accessible item drawer: `role=dialog`, focus trap and return, Escape, tablist semantics | 06 #5 | P4 | todo |
+| UX-04 | Accessible item drawer: `role=dialog`, focus trap and return, Escape, tablist semantics | 06 #5 | P4 | done (P4 T2) |
 | UX-05 | Layer page sticky sub-nav (Overview / Items / Plan / Quiz), goals at the top, collapse done items, "next item" button | 06 #9 | P4 | todo |
-| UX-06 | "About this item" block in the drawer: why, skills, hours, kind, prereqs, keep | 06 #11 | P4 | todo |
-| UX-07 | Prereq chips that open the prerequisite, with a blocked/dim state | 06 #10 | P4 | todo |
-| UX-08 | Surface hidden fields: `appliesTo` "good for" chips, items under each week, "completed on" date | 06 #28 | P4 | todo |
+| UX-06 | "About this item" block in the drawer: why, skills, hours, kind, prereqs, keep | 06 #11 | P4 | done (P4 T2) |
+| UX-07 | Prereq chips that open the prerequisite, with a blocked/dim state | 06 #10 | P4 | done (P4 T2; open prereqs are dashed chips marked "not done yet"; the card itself is not dimmed) |
+| UX-08 | Surface hidden fields: `appliesTo` "good for" chips, items under each week, "completed on" date | 06 #28 | P4 | done (P4 T2; "completed on" is the layer date, items store none) |
 | UX-09 | `/projects` generated from `kind:"project"` items, `keep` and `portfolioProof`, with done state | 06 #29, 02 | P4 | todo |
 | UX-10 | Command palette (Ctrl/Cmd+K) with a shortcut sheet: jump to item, layer, term, note | 04 #4, 06 #12 | P5 | todo |
 | UX-11 | Filter chips (not done, has notes, kind, price, stage); clickable skills | 06 #12 | P5 | todo |

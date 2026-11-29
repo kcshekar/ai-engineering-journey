@@ -50,6 +50,13 @@ export interface Course {
   versions?: Record<string, string>
 }
 
+/** A lean pointer to any item in the roadmap: enough to name it and link to its layer. */
+export interface ItemRef {
+  id: string
+  title: string
+  layerId: number
+}
+
 export interface MustKnowTerm {
   term: string
   oneLiner: string

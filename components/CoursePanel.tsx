@@ -1,17 +1,20 @@
 "use client"
 
 import { useState, useEffect, useEffectEvent, useCallback, useRef } from "react"
-import { motion, AnimatePresence } from "framer-motion"
 import Editor, { type BeforeMount } from "@monaco-editor/react"
 import {
   X, FileText, Terminal, Copy, Check,
   ExternalLink, Clock, Monitor, BookOpen, Sparkles,
-  Play, Trash2, Save, ListChecks, Lightbulb, Loader2,
+  Play, Trash2, Save, ListChecks, Lightbulb, Loader2, Info,
 } from "lucide-react"
 import { api } from "@/lib/api-client"
 import { firaCode } from "@/lib/fonts"
-import { SPRING } from "@/lib/motion"
 import EmptyState from "./ui/EmptyState"
+import Drawer from "./ui/Drawer"
+import Tabs, { TabPanel } from "./ui/Tabs"
+import KindIcon from "./ui/KindIcon"
+import StageChip from "./ui/StageChip"
+import PrereqChips, { type PrereqLink } from "./PrereqChips"
 import { useTheme } from "./ThemeProvider"
 import type { Course } from "@/types"
 
@@ -165,6 +168,63 @@ function PythonChallenge({ challenge }: { challenge: Course["pythonChallenge"] }
   )
 }
 
+const STAGE_LABEL = { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced" } as const
+const PRICE_LABEL = { free: "Free", freemium: "Freemium", paid: "Paid" } as const
+
+// UX-06: what the item is and why it is here, from fields the card leaves out or shortens.
+function AboutItem({ course, layerId, prereqs, onPickPrereq }: {
+  course: Course; layerId: number; prereqs: PrereqLink[]; onPickPrereq: (p: PrereqLink) => void
+}) {
+  const facts: [string, React.ReactNode][] = [
+    ["Kind", course.kind ? <span className="about-kind"><span aria-hidden="true"><KindIcon kind={course.kind} /></span> {course.kind}</span> : null],
+    ["Stage", course.stage ? <StageChip tone={course.stage}>{STAGE_LABEL[course.stage]}</StageChip> : null],
+    ["Track", course.track === "optional" ? "Optional" : course.pickGroup ? "Core (pick one of a group)" : "Core"],
+    // The duration text is shown only when it adds something to the hours ("4 hours" doesn't).
+    ["Time", course.hours
+      ? `~${course.hours}h${course.duration && !course.duration.startsWith(String(course.hours)) ? ` (${course.duration})` : ""}`
+      : course.duration || null],
+    ["Where", course.platform || null],
+    ["Cost", course.price
+      ? PRICE_LABEL[course.price] + (course.cost && course.cost.toLowerCase() !== course.price ? `, ${course.cost}` : "")
+      : course.cost || null],
+    ["Link checked", course.lastChecked ?? null],
+  ]
+  return (
+    <div className="panel-about">
+      {course.why && <p className="about-why">{course.why}</p>}
+      <dl className="about-facts">
+        {facts.filter(([, v]) => v).map(([k, v]) => (
+          <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+        ))}
+      </dl>
+      {course.versions && Object.keys(course.versions).length > 0 && (
+        <section className="about-section" aria-label="Written against">
+          <h3 className="about-label">Written against</h3>
+          <div className="skill-tags">{Object.entries(course.versions).map(([pkg, v]) => <span key={pkg} className="skill-tag about-version">{pkg} {v}</span>)}</div>
+        </section>
+      )}
+      {course.skills && course.skills.length > 0 && (
+        <section className="about-section">
+          <h3 className="about-label">Skills</h3>
+          <div className="skill-tags">{course.skills.map((s) => <span key={s} className="skill-tag">{s}</span>)}</div>
+        </section>
+      )}
+      {prereqs.length > 0 && (
+        <section className="about-section">
+          <h3 className="about-label">Before this</h3>
+          <PrereqChips items={prereqs} layerId={layerId} onPick={onPickPrereq} label="Needs first" />
+        </section>
+      )}
+      {course.keep && course.keep.length > 0 && (
+        <section className="about-section">
+          <h3 className="about-label">Keep as evidence</h3>
+          <ul className="about-keep">{course.keep.map((k) => <li key={k}>{k}</li>)}</ul>
+        </section>
+      )}
+    </div>
+  )
+}
+
 function countChecks(tests: string) {
   return tests.split("\n").filter((l) => /^assert\b/.test(l)).length
 }
@@ -177,10 +237,16 @@ interface Props {
   onClose: () => void
   onActivity: () => void
   onMetaChange: () => void
+  /** Prerequisites with their layer and done state (UX-07). */
+  prereqs?: PrereqLink[]
+  /** Opens a prerequisite: this layer's in the drawer, another layer's on its page (LayerCard decides). */
+  onPickPrereq?: (p: PrereqLink) => void
 }
 
-export default function CoursePanel({ course, layerId, isCompleted, onToggle, onClose, onActivity, onMetaChange }: Props) {
-  const [activeTab, setActiveTab]       = useState("notes")
+export default function CoursePanel({ course, layerId, isCompleted, onToggle, onClose, onActivity, onMetaChange, prereqs = [], onPickPrereq }: Props) {
+  const titleId = `panel-title-${course.id}`
+  const tabBase = `item-${course.id}`
+  const [activeTab, setActiveTab]       = useState("about")
   const [notes, setNotes]               = useState("")
   const [code, setCode]                 = useState("")
   const [loadedKey, setLoadedKey]       = useState<string | null>(null)
@@ -305,13 +371,15 @@ export default function CoursePanel({ course, layerId, isCompleted, onToggle, on
     return job
   }, [runSave])
 
-  // Closing saves unsaved work first. If that save fails, the panel stays open; closing again
-  // without new edits discards them.
-  const requestClose = useCallback(async () => {
-    if (closeBlocked) { onClose(); return }
-    if (await handleSave()) onClose()
+  // Leaving (close, or opening a prerequisite) saves unsaved work first. If that save fails, the panel
+  // stays open; leaving again without new edits discards them.
+  const leave = useCallback(async (then: () => void) => {
+    if (closeBlocked) { then(); return }
+    if (await handleSave()) then()
     else setCloseBlocked(true)
-  }, [closeBlocked, handleSave, onClose])
+  }, [closeBlocked, handleSave])
+  const requestClose = useCallback(() => leave(onClose), [leave, onClose])
+  const openPrereq = useCallback((p: PrereqLink) => leave(() => onPickPrereq?.(p)), [leave, onPickPrereq])
 
   const handleRun = useCallback(async () => {
     if (isRunning || !code.trim()) return
@@ -401,15 +469,11 @@ export default function CoursePanel({ course, layerId, isCompleted, onToggle, on
   }, [course, notes, code])
 
   return (
-    <AnimatePresence>
-      <motion.div key="backdrop" className="panel-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={requestClose} />
-      <motion.div key="panel" className="course-panel"
-        initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }}
-        transition={SPRING}
-      >
+    <Drawer className="course-panel" labelledBy={titleId} onRequestClose={requestClose}
+      fallbackFocus={() => document.getElementById(`item-open-${course.id}`)}>
         <div className="panel-header">
           <div className="panel-header-info">
-            <div className="panel-course-title">{course.title}</div>
+            <h2 className="panel-course-title" id={titleId}>{course.title}</h2>
             <div className="panel-course-meta">
               <span><Monitor size={12} /> {course.platform}</span>
               <span><Clock size={12} /> {course.duration}</span>
@@ -418,35 +482,31 @@ export default function CoursePanel({ course, layerId, isCompleted, onToggle, on
             </div>
           </div>
           <div className="panel-header-actions">
-            <a href={course.url} target="_blank" rel="noopener noreferrer" className="panel-btn panel-btn-open">
-              Open course <ExternalLink size={13} />
-            </a>
+            {course.url && (
+              <a href={course.url} target="_blank" rel="noopener noreferrer" className="panel-btn panel-btn-open">
+                Open course <ExternalLink size={13} />
+              </a>
+            )}
             <button className={`panel-btn ${isCompleted ? "panel-btn-done" : "panel-btn-mark"}`} onClick={() => onToggle(layerId, course.id)}>
               <Check size={13} /> {isCompleted ? "Completed" : "Mark done"}
             </button>
-            <button className="panel-btn panel-btn-close" onClick={requestClose} aria-label="Close" title="Close"><X size={16} /></button>
+            <button className="panel-btn panel-btn-close" onClick={requestClose} aria-label="Close" title="Close (Esc)"><X size={16} /></button>
           </div>
         </div>
 
-        <div className="panel-tabs">
-          <button className={`panel-tab ${activeTab === "notes" ? "active" : ""}`} onClick={() => setActiveTab("notes")}>
-            <FileText size={14} /> Notes
-            {isDirty && activeTab === "notes" && <span className="tab-dirty-dot" />}
-          </button>
-          <button className={`panel-tab ${activeTab === "code" ? "active" : ""}`} onClick={() => setActiveTab("code")}>
-            <Terminal size={14} /> Python Practice
-            {isDirty && activeTab === "code" && <span className="tab-dirty-dot" />}
-          </button>
-          {course.pythonChallenge && (
-            <button className={`panel-tab panel-tab-challenge ${activeTab === "challenge" ? "active" : ""}`} onClick={() => setActiveTab("challenge")}>
-              <Sparkles size={14} /> Challenge
-              <span className="challenge-level-badge">Lv {course.pythonChallenge.level}</span>
-            </button>
-          )}
-        </div>
+        <Tabs className="panel-tabs" tabClassName="panel-tab" idBase={tabBase} label="Item views" active={activeTab} onChange={setActiveTab}
+          tabs={[
+            { id: "about", label: <><Info size={14} aria-hidden="true" /> About</> },
+            { id: "notes", label: <><FileText size={14} aria-hidden="true" /> Notes{isDirty && activeTab === "notes" && <span className="tab-dirty-dot" aria-hidden="true" />}</> },
+            { id: "code", label: <><Terminal size={14} aria-hidden="true" /> Python Practice{isDirty && activeTab === "code" && <span className="tab-dirty-dot" aria-hidden="true" />}</> },
+            ...(course.pythonChallenge ? [{ id: "challenge", className: "panel-tab-challenge", label: <><Sparkles size={14} aria-hidden="true" /> Challenge <span className="challenge-level-badge">Lv {course.pythonChallenge.level}</span></> }] : []),
+          ]}
+        />
 
-        <div className="panel-body">
-          {loadError ? (
+        <TabPanel idBase={tabBase} id={activeTab} className="panel-body" focusable={activeTab === "about" || activeTab === "challenge"}>
+          {activeTab === "about" ? (
+            <AboutItem course={course} layerId={layerId} prereqs={prereqs} onPickPrereq={openPrereq} />
+          ) : loadError ? (
             <div className="panel-load-error" role="alert">
               <p>Couldn&apos;t load your notes and code for this item. Editing is off, so nothing gets overwritten.</p>
               <button type="button" className="panel-btn" onClick={() => setAttempt((a) => a + 1)}>Retry</button>
@@ -517,7 +577,7 @@ export default function CoursePanel({ course, layerId, isCompleted, onToggle, on
               </div>
             </div>
           )}
-        </div>
+        </TabPanel>
 
         <div className="panel-footer">
           <div className="panel-footer-left">
@@ -534,7 +594,7 @@ export default function CoursePanel({ course, layerId, isCompleted, onToggle, on
             <span className="unsaved-hint" role="status">
               {saveStatus === "error"
                 ? closeBlocked
-                  ? "Not saved. Close again to discard your changes, or press Save to retry."
+                  ? "Not saved. Close or open another item again to discard your changes, or press Save to retry."
                   : "Not saved. Check your connection and press Save to retry."
                 : isDirty ? "Unsaved changes" : ""}
             </span>
@@ -543,7 +603,6 @@ export default function CoursePanel({ course, layerId, isCompleted, onToggle, on
             {copied ? <><Check size={13} /> Copied!</> : <><Copy size={13} /> Copy summary prompt</>}
           </button>
         </div>
-      </motion.div>
-    </AnimatePresence>
+    </Drawer>
   )
 }

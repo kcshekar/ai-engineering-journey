@@ -11,9 +11,11 @@ import KindIcon from "./ui/KindIcon"
 import StageChip from "./ui/StageChip"
 import { fadeUp, staggerList } from "@/lib/motion"
 import CoursePanel from "./CoursePanel"
+import PrereqChips, { type PrereqLink } from "./PrereqChips"
+import { useRouter } from "next/navigation"
 import { api } from "@/lib/api-client"
 import { getLayerDeadline, getDeadlineStatus, getCourseTimeline, getCourseWeekNum, countDoneUnits, getRequiredCount, getLayerHours, isLayerWorkDone } from "@/lib/loader"
-import type { Layer, RoadmapProgress, LayerProgressEntry, CourseMetaEntry, Course, Stage } from "@/types"
+import type { Layer, RoadmapProgress, LayerProgressEntry, CourseMetaEntry, Course, Stage, ItemRef } from "@/types"
 
 
 function engagementLevel(meta: CourseMetaEntry | undefined) {
@@ -145,6 +147,19 @@ const STAGES: { id: Stage; label: string }[] = [
 ]
 const PRICE_LABEL = { free: "Free", freemium: "Freemium", paid: "Paid" } as const
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+/** "2026-11-12" → "12 Nov 2026" (fixed text, same on server and browser). */
+function fmtDay(key: string) {
+  const [y, m, d] = key.split("-").map(Number)
+  return `${d} ${MONTHS[m - 1]} ${y}`
+}
+/** appliesTo ids are project slugs: "nuraknect" → "NuraKnect", "work-platform" → "Work platform". */
+const APPLIES_LABEL: Record<string, string> = { nuraknect: "NuraKnect" }
+function appliesLabel(id: string) {
+  const s = id.replace(/-/g, " ")
+  return APPLIES_LABEL[id] ?? s.charAt(0).toUpperCase() + s.slice(1)
+}
+
 function fmtHours(h: number) {
   return Number.isInteger(h) ? `${h}h` : `${h.toFixed(1).replace(/\.0$/, "")}h`
 }
@@ -154,22 +169,22 @@ interface ItemCardProps {
   layer: Layer
   layerProgress: LayerProgressEntry | undefined
   meta: CourseMetaEntry | undefined
-  titleById: Map<string, string>
-  doneEverywhere: Set<string>
+  prereqsOf: (course: Course) => PrereqLink[]
+  onPickPrereq: (p: PrereqLink) => void
   onToggle: (courseId: string) => void
   onOpen: (course: Course) => void
   onSaveTimeline: (courseId: string, patch: Record<string, string | null>) => void
   compact?: boolean
 }
 
-function ItemCard({ course, layer, layerProgress, meta, titleById, doneEverywhere, onToggle, onOpen, onSaveTimeline, compact }: ItemCardProps) {
+function ItemCard({ course, layer, layerProgress, meta, prereqsOf, onPickPrereq, onToggle, onOpen, onSaveTimeline, compact }: ItemCardProps) {
   const doneIds = layerProgress?.coursesCompleted ?? []
   const done  = doneIds.includes(course.id)
   const level = done ? 5 : engagementLevel(meta)
   const borderColor = done ? undefined : LEVEL_BORDER[level]
   const optional = course.track === "optional"
-  // Soft prerequisite hint: only prereqs that are not done yet (any layer; ids are unique per roadmap).
-  const missing = (course.prereqs ?? []).filter((id) => !doneEverywhere.has(id) && titleById.has(id))
+  // UX-07: prerequisites not done yet, as chips that open them (any layer; ids are unique per roadmap).
+  const missing = prereqsOf(course).filter((p) => !p.done)
 
   return (
     <motion.div
@@ -192,7 +207,7 @@ function ItemCard({ course, layer, layerProgress, meta, titleById, doneEverywher
       <div className="course-info course-info-clickable" onClick={() => onOpen(course)}>
         <div className="course-title-row">
           {course.kind && <KindIcon kind={course.kind} />}
-          <button type="button" className="course-title course-title-btn" onClick={(e) => { e.stopPropagation(); onOpen(course) }}>
+          <button type="button" id={`item-open-${course.id}`} className="course-title course-title-btn" onClick={(e) => { e.stopPropagation(); onOpen(course) }}>
             {course.title}
           </button>
           {course.recommended && <span className="badge-star" title="Recommended"><Star size={11} /> Top pick</span>}
@@ -215,7 +230,7 @@ function ItemCard({ course, layer, layerProgress, meta, titleById, doneEverywher
         </div>
         {!compact && <div className="course-why">{course.why}</div>}
         {missing.length > 0 && !done && (
-          <div className="prereq-hint">Needs first: {missing.map((id) => titleById.get(id)).join(", ")}</div>
+          <PrereqChips items={missing} layerId={layer.id} onPick={onPickPrereq} />
         )}
         {course.skills && course.skills.length > 0 && !compact && (
           <div className="skill-tags">{course.skills.map((s) => <span key={s} className="skill-tag">{s}</span>)}</div>
@@ -276,22 +291,15 @@ interface Props {
   onSaveDates: (layerId: number, patch: Record<string, unknown>) => void
   onSaveCourseTimeline: (layerId: number, courseId: string, patch: Record<string, unknown>) => void
   // Items from every layer, so prerequisite hints can name items in earlier layers.
-  allCourses?: Course[]
-  /** Item whose drawer opens on load (deep link `?item=`). */
-  initialItemId?: string
+  itemIndex?: ItemRef[]
+  /** The item whose drawer is open (owned by LayerDetailClient, so other sections can open items). */
+  openItemId: string | null
+  onOpenItem: (id: string | null) => void
 }
 
-// Keeps `?item=<id>` in the address bar while a drawer is open, so the page can be reloaded or
-// bookmarked on that item. replaceState: opening items doesn't pile up Back steps.
-function setItemParam(id: string | null) {
-  const params = new URLSearchParams(window.location.search)
-  if (id) params.set("item", id); else params.delete("item")
-  const query = params.toString()
-  window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`)
-}
-
-export default function LayerCard({ layer, progress, onToggleCourse, onActivity, onSaveDates, onSaveCourseTimeline, allCourses = layer.courses, initialItemId }: Props) {
-  const [openCourse, setOpenCourse]       = useState<typeof layer.courses[0] | null>(() => layer.courses.find((c) => c.id === initialItemId) ?? null)
+export default function LayerCard({ layer, progress, onToggleCourse, onActivity, onSaveDates, onSaveCourseTimeline, itemIndex, openItemId, onOpenItem }: Props) {
+  const router = useRouter()
+  const openCourse = layer.courses.find((c) => c.id === openItemId) ?? null
   const [courseMetas, setCourseMetas]     = useState<Record<string, CourseMetaEntry>>({})
   const [editingStart, setEditingStart]   = useState(false)
   const [editingDeadline, setEditingDeadline] = useState(false)
@@ -306,8 +314,15 @@ export default function LayerCard({ layer, progress, onToggleCourse, onActivity,
   const { daysRemaining, status: deadlineStatus } = layerDone
     ? { daysRemaining: null, status: "none" as const }
     : getDeadlineStatus(deadline)
-  const titleById = new Map(allCourses.map((c) => [c.id, c.title]))
+  const refById = new Map((itemIndex ?? layer.courses.map((c) => ({ id: c.id, title: c.title, layerId: layer.id }))).map((r) => [r.id, r]))
   const doneEverywhere = new Set(Object.values(progress.layerProgress).flatMap((lp) => (lp as LayerProgressEntry).coursesCompleted ?? []))
+  const prereqsOf = (course: Course): PrereqLink[] =>
+    (course.prereqs ?? []).flatMap((id) => { const r = refById.get(id); return r ? [{ ...r, done: doneEverywhere.has(id) }] : [] })
+  // A prerequisite in this layer opens in the drawer; one in another layer opens on its own page.
+  const pickPrereq = (p: PrereqLink) => {
+    if (p.layerId === layer.id) onOpenItem(p.id)
+    else router.push(`/layers/${p.layerId}?item=${encodeURIComponent(p.id)}`)
+  }
 
   useEffect(() => { if (editingStart && startInputRef.current) startInputRef.current.focus() }, [editingStart])
   useEffect(() => { if (editingDeadline && deadlineInputRef.current) deadlineInputRef.current.focus() }, [editingDeadline])
@@ -319,8 +334,8 @@ export default function LayerCard({ layer, progress, onToggleCourse, onActivity,
 
   // Opening an item only opens it. The layer (and its deadline clock) starts on the first tick
   // (applyItemToggle) or when you set a start date yourself.
-  const openCoursePanel = useCallback((course: Course) => { setOpenCourse(course); setItemParam(course.id) }, [])
-  const closeCoursePanel = useCallback(() => { setOpenCourse(null); setItemParam(null) }, [])
+  const openCoursePanel = useCallback((course: Course) => onOpenItem(course.id), [onOpenItem])
+  const closeCoursePanel = useCallback(() => onOpenItem(null), [onOpenItem])
 
   return (
     <div className="layer-view">
@@ -329,6 +344,20 @@ export default function LayerCard({ layer, progress, onToggleCourse, onActivity,
           <h2>Layer {layer.id}: {layer.title}</h2>
           <p>{layer.description}</p>
           <HoursChip layer={layer} />
+          {/* UX-08: fields the data had but the page never showed. */}
+          {(layer.appliesTo.length > 0 || layerProgress?.completedDate) && (
+            <div className="layer-facts">
+              {layerProgress?.completedDate && (
+                <span className="layer-completed-on"><Trophy size={13} aria-hidden="true" /> Completed on {fmtDay(layerProgress.completedDate)}</span>
+              )}
+              {layer.appliesTo.length > 0 && (
+                <span className="good-for">
+                  <span className="good-for-label">Good for</span>
+                  {layer.appliesTo.map((a) => <span key={a} className="good-for-chip">{appliesLabel(a)}</span>)}
+                </span>
+              )}
+            </div>
+          )}
         </div>
         <div className="layer-progress-bar">
           <ProgressBar
@@ -417,8 +446,8 @@ export default function LayerCard({ layer, progress, onToggleCourse, onActivity,
             layer={layer}
             layerProgress={layerProgress}
             meta={courseMetas[c.id]}
-            titleById={titleById}
-            doneEverywhere={doneEverywhere}
+            prereqsOf={prereqsOf}
+            onPickPrereq={pickPrereq}
             onToggle={(id) => onToggleCourse(layer.id, id)}
             onOpen={openCoursePanel}
             onSaveTimeline={(cid, patch) => onSaveCourseTimeline(layer.id, cid, patch)}
@@ -527,6 +556,8 @@ export default function LayerCard({ layer, progress, onToggleCourse, onActivity,
             isCompleted={layerProgress?.coursesCompleted.includes(openCourse.id) ?? false}
             onToggle={onToggleCourse}
             onClose={closeCoursePanel}
+            prereqs={prereqsOf(openCourse)}
+            onPickPrereq={pickPrereq}
             onActivity={onActivity}
             onMetaChange={refreshMetas}
           />

@@ -6,7 +6,7 @@ import fs from "node:fs"
 import path from "node:path"
 import {
   getRequiredCount, countDoneUnits, isLayerWorkDone, isQuizUnlocked, applyItemToggle, getLayerHours, getStageProgress,
-  getResumeItem, countStreak,
+  getResumeItem, countStreak, makeToggleUndo,
 } from "../lib/loader.ts"
 import { verifyPassword, hashPassword } from "../lib/password.ts"
 
@@ -186,4 +186,22 @@ test("resume: once the last opened item is done, an older open item doesn't come
   ], T)
   assert.equal(r.reason, "next")
   assert.equal(r.item.id, "y")
+})
+
+test("toggle undo: restores the item and the layer's start and completion fields", () => {
+  const fresh = entry([], { started: false })
+  const undoFirst = makeToggleUndo(L, structuredClone(fresh), "a")
+  applyItemToggle(L, fresh, "a")
+  assert.equal(fresh.started, true)
+  undoFirst(fresh)
+  assert.deepEqual(fresh, entry([], { started: false }))
+
+  const done = entry(["a", "b", "d"], { started: true, startedDate: "2026-10-01", completed: true, completedDate: "2026-11-01" })
+  const undoUntick = makeToggleUndo(L, structuredClone(done), "a")
+  applyItemToggle(L, done, "a")
+  assert.equal(done.completed, false)
+  undoUntick(done)
+  assert.equal(done.completed, true)
+  assert.equal(done.completedDate, "2026-11-01")
+  assert.ok(done.coursesCompleted.includes("a"))
 })
