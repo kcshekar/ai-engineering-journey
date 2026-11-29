@@ -6,7 +6,7 @@ updated: 2026-11-25
 
 # Improvement tracker
 
-Every change we want to adopt, so nothing from the research gets lost. Plan: `docs/plans/ux-course-upgrade.md`.
+Every change we want to adopt, so nothing from the research gets lost. Plan: `docs/plans/ux-course-upgrade.md` (built; deleted 2026-11-30, in git history at `8e80f04`).
 
 - **IDs:** FX = fix, DS = design system, UX = flow/UI, LM = learning mechanics, CT = content, TR = tracks/structure.
 - **Status:** `todo` · `doing` · `done` · `parked` · `dropped (reason)`.

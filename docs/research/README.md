@@ -6,7 +6,7 @@ updated: 2026-11-23
 
 # UX and course research (2026-11-23)
 
-Six parallel research tracks for `docs/plans/ux-course-upgrade.md`. Every idea we keep is in `tracker.md` with an ID. The reports below are the raw evidence.
+Six parallel research tracks for `docs/plans/ux-course-upgrade.md` (built; deleted 2026-11-30, in git history at `8e80f04`). Every idea we keep is in `tracker.md` with an ID. The reports below are the raw evidence.
 
 | # | File | What it covers | Confidence |
 |---|---|---|---|

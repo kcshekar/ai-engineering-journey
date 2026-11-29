@@ -57,7 +57,8 @@ The layer page groups items into Beginner, Intermediate and Advanced sections, s
 ai-engineering-journey/
 ├── app/                   # Next.js App Router: (app) pages, (auth) login, api routes
 ├── components/            # Client components (layer page, course panel, quiz, dashboard)
-├── lib/                   # Auth, Drizzle DB client and schema, roadmap loader
+├── lib/                   # Auth, Drizzle DB client and schema, roadmap loader, pure logic (quest, tracks, reviews, XP)
+├── tests/                 # Node test runner tests for lib/ and the content checker
 ├── types/                 # Shared TypeScript types (content model)
 ├── scripts/               # check-content.mjs (roadmap JSON validator)
 ├── data/roadmaps/         # Roadmap content (JSON + markdown)
@@ -65,7 +66,7 @@ ai-engineering-journey/
 │       ├── meta.json
 │       ├── tracks.json
 │       └── layer-1 … layer-7/
-└── docs/                  # Roadmap, plans and decision records
+└── docs/                  # Roadmap, plans, decision records and research
 ```
 
 ## Architecture
