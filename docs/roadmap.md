@@ -1,9 +1,9 @@
 # Roadmap
 
 ## Now
-- No active plan. The UX and course upgrade (`ux-course-upgrade`, decision 0002, with `quest-map` for P5 and `review-queue` for P6) is built on `feat/ux-course-p2` → `-p3` → `-p4` (last commit `8e80f04`, P8 T1 code-review fixes). Its plan files were deleted on 2026-11-30; git history has them. Tracker: `docs/research/tracker.md`.
-- Yours, before merging: push `feat/ux-course-p2`, `-p3`, `-p4` and open the PRs; logged-in checks (offline notes from P1, screenshots, a note saved in a drawer showing on Notes, one real review session, whose first rating writes the first `reviews` row); check which Node version Vercel uses (`ts-fsrs` 6 declares Node ≥24).
-- Last step (P8 T3), on your go: merge p2 → p3 → p4 into main in order, then `npm run verify` and `npm run build` on main. Rollback: revert the merge commit. The `reviews` table and `course_meta.challenge_passed` are already live on the shared Turso DB (dev and Vercel).
+- No active plan. The UX and course upgrade (decision 0002) is merged into main locally (2026-11-30): `feat/ux-course-p2` → `-p3` → `-p4` fast-forwarded main from `a43a350` to `2c0d368`, no merge commits. `npm run verify` (79 tests) and `npm run build` pass on main. The plan files are in git history. Tracker: `docs/research/tracker.md`.
+- Yours: push main (12 commits ahead of `origin/main`); Vercel then deploys it. Rollback before the push: `git reset --hard a43a350` on main; after it: `git revert a43a350..2c0d368`. The `reviews` table and `course_meta.challenge_passed` are already live on the shared Turso DB.
+- Yours, after deploy: logged-in checks (offline notes from P1, screenshots, a note saved in a drawer showing on Notes, one real review session, whose first rating writes the first `reviews` row); check which Node version Vercel uses (`ts-fsrs` 6 declares Node ≥24, so a build on an older Node may fail).
 - Yours: remove `AUTH_USER_EMAIL` and `AUTH_USER_PASSWORD_HASH` from `.env` if they are still there.
 - Optional: purge `download`, `memory/project_learningtracker.md` and the deleted employer docs from git history. The retired password in old commits must never be reused.
 
