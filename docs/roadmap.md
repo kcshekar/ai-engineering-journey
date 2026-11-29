@@ -1,9 +1,9 @@
 # Roadmap
 
 ## Now
-- No active plan. The UX and course upgrade (decision 0002) is merged into main locally (2026-11-30): `feat/ux-course-p2` → `-p3` → `-p4` fast-forwarded main from `a43a350` to `2c0d368`, no merge commits. `npm run verify` (79 tests) and `npm run build` pass on main. The plan files are in git history. Tracker: `docs/research/tracker.md`.
-- Yours: push main (12 commits ahead of `origin/main`); Vercel then deploys it. Rollback before the push: `git reset --hard a43a350` on main; after it: `git revert a43a350..2c0d368`. The `reviews` table and `course_meta.challenge_passed` are already live on the shared Turso DB.
-- Yours, after deploy: logged-in checks (offline notes from P1, screenshots, a note saved in a drawer showing on Notes, one real review session, whose first rating writes the first `reviews` row); check which Node version Vercel uses (`ts-fsrs` 6 declares Node ≥24, so a build on an older Node may fail).
+- No active plan. The UX and course upgrade (decision 0002) is merged and pushed to main (2026-11-30, `9be15a7`); feature branches deleted; verify (79 tests) and build green on main. Tracker: `docs/research/tracker.md`. Next work: pick from `## Next` and start with `/kickoff`.
+- Yours: check that Vercel builds with Node 24.x (`ts-fsrs` 6 declares Node ≥24); if the deploy failed, that is the likely cause.
+- Yours, on the deployed app while logged in: offline notes (P1), a note saved in a drawer showing on Notes, one real review session (its first rating writes the first `reviews` row), both themes.
 - Yours: remove `AUTH_USER_EMAIL` and `AUTH_USER_PASSWORD_HASH` from `.env` if they are still there.
 - Optional: purge `download`, `memory/project_learningtracker.md` and the deleted employer docs from git history. The retired password in old commits must never be reused.
 
